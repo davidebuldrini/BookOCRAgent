@@ -12,6 +12,8 @@ final class OCRRegionManager: ObservableObject {
     private var overlayController: RegionOverlayController?
     private let scanFlash = ScanFlashController()
     private let visionDebugOverlay = VisionDebugOverlayController()
+    private let visionDebugPreview = VisionDebugPreviewPanelController()
+    private let visionDebugSession = VisionDebugSession()
     private weak var profileStore: ProfileStore?
     private let focusMonitor: SourceWindowFocusMonitor
     private var focusCancellable: AnyCancellable?
@@ -93,13 +95,23 @@ final class OCRRegionManager: ObservableObject {
         scanFlash.flash(windowFrame: windowFrame, regions: regions)
     }
 
-    func showVisionDebugBoxes(windowFrame: CGRect, boxes: [CGRect]) {
-        visionDebugOverlay.show(windowFrame: windowFrame, boxes: boxes)
+    func showVisionDebug(windowFrame: CGRect, items: [VisionDebugItem]) {
+        visionDebugSession.configure(items: items)
+        visionDebugOverlay.isMouseOverPreview = { [weak self] in
+            guard let self else { return false }
+            return self.visionDebugPreview.containsScreenPoint(NSEvent.mouseLocation)
+        }
+        visionDebugOverlay.show(windowFrame: windowFrame, session: visionDebugSession)
+        visionDebugPreview.show(windowFrame: windowFrame, session: visionDebugSession) { [weak self] in
+            self?.hideVisionDebugBoxes()
+        }
         isVisionDebugVisible = true
     }
 
     func hideVisionDebugBoxes() {
         visionDebugOverlay.close()
+        visionDebugPreview.close(notify: false)
+        visionDebugSession.clear()
         isVisionDebugVisible = false
     }
 

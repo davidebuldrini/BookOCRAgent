@@ -189,8 +189,7 @@ final class AppState: ObservableObject {
 
                 let fullImage = try await captureService.captureWindow(window.scWindow)
                 let sortedRegions = profileStore.profile.sortedRegions
-                var windowBoxes: [CGRect] = []
-                var totalObservations = 0
+                var debugItems: [VisionDebugItem] = []
                 var firstLine: String?
 
                 for region in sortedRegions {
@@ -204,26 +203,31 @@ final class AppState: ObservableObject {
                             from: crop,
                             configuration: profileStore.profile.ocrConfiguration
                         )
-                        totalObservations += observations.count
                         if firstLine == nil {
                             firstLine = observations.first?.text
                         }
-                        windowBoxes.append(contentsOf: observations.map {
-                            TextExtractor.mapBoundingBoxToWindow($0.boundingBox, region: region.rect)
+                        debugItems.append(contentsOf: observations.map { observation in
+                            VisionDebugItem(
+                                text: observation.text,
+                                windowNormalizedBox: TextExtractor.mapBoundingBoxToWindow(
+                                    observation.boundingBox,
+                                    region: region.rect
+                                )
+                            )
                         })
                     } catch TextExtractorError.noTextFound {
                         continue
                     }
                 }
 
-                if windowBoxes.isEmpty {
+                if debugItems.isEmpty {
                     loopController.reportIdleError("Nessun testo riconosciuto nelle regioni.")
                     return
                 }
 
-                regionManager.showVisionDebugBoxes(windowFrame: window.frame, boxes: windowBoxes)
+                regionManager.showVisionDebug(windowFrame: window.frame, items: debugItems)
 
-                var message = "Test OCR: \(totalObservations) box Vision su \(sortedRegions.count) regioni"
+                var message = "Test OCR: \(debugItems.count) box Vision su \(sortedRegions.count) regioni"
                 if let firstLine {
                     let preview = firstLine.prefix(60)
                     message += " — \"\(preview)\(firstLine.count > 60 ? "…" : "")\""
