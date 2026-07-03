@@ -44,6 +44,7 @@ enum LoopState: Equatable {
     case scanningRegion(index: Int, total: Int)
     case savingPage
     case turningPage
+    case retryingPageTurn(attempt: Int, maxAttempts: Int)
     case waiting(secondsRemaining: Double)
     case finished(reason: String)
     case error(String)
@@ -60,6 +61,8 @@ enum LoopState: Equatable {
             return "Salvataggio pagina..."
         case .turningPage:
             return "Voltapagina..."
+        case .retryingPageTurn(let attempt, let maxAttempts):
+            return "Pagina non girata, ritento (\(attempt)/\(maxAttempts))"
         case .waiting(let seconds):
             return String(format: "Attesa %.1fs", seconds)
         case .finished(let reason):

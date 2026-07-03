@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import ScreenCaptureKit
 
@@ -15,6 +16,8 @@ final class PageLoopController: ObservableObject {
 
     private var loopTask: Task<Void, Never>?
     private var textStore: TextStore?
+
+    var onScan: ((CGRect, [OCRRegion]) -> Void)?
 
     func start(profile: ReaderProfile) {
         guard !isRunning else { return }
@@ -61,6 +64,7 @@ final class PageLoopController: ObservableObject {
                 let window = try await windowResolver.resolve(profile: profile)
 
                 state = .capturing
+                onScan?(window.frame, profile.sortedRegions)
                 let fullImage = try await captureService.captureWindow(window.scWindow)
 
                 var regionTexts: [String] = []
@@ -91,14 +95,22 @@ final class PageLoopController: ObservableObject {
                 state = .savingPage
                 let pageText = regionTexts.joined(separator: "\n\n")
 
-                if let reason = endDetector.recordPage(pageText) {
+                switch endDetector.recordPage(pageText) {
+                case .end(let reason):
                     finish(reason: reasonDescription(reason))
                     return
+                case .duplicate(let attempt):
+                    // Pagina non girata: non salvare il testo duplicato, ritenta il voltapagina.
+                    state = .retryingPageTurn(
+                        attempt: attempt,
+                        maxAttempts: EndDetector.duplicateThreshold
+                    )
+                case .newPage:
+                    try textStore?.appendPage(regionTexts: regionTexts)
+                    state = .turningPage
                 }
 
-                try textStore?.appendPage(regionTexts: regionTexts)
-
-                state = .turningPage
+                await ensureTargetWindowFrontmost(window)
                 try keySimulator.pressKey(profile.pageTurnKey)
 
                 let pageTurnDelay = UInt64(profile.pageTurnDelayMs) * 1_000_000
@@ -130,6 +142,18 @@ final class PageLoopController: ObservableObject {
             textStore?.close()
             textStore = nil
         }
+    }
+
+    private func ensureTargetWindowFrontmost(_ window: WindowInfo) async {
+        guard WindowResolver.frontmostWindowIDs().first != window.id else { return }
+
+        guard let app = window.scWindow.owningApplication,
+              let running = NSRunningApplication(processIdentifier: app.processID) else {
+            return
+        }
+
+        running.activate()
+        try? await Task.sleep(nanoseconds: 300_000_000)
     }
 
     private func finish(reason: String) {

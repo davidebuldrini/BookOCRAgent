@@ -12,6 +12,7 @@
 		1CA0A230612313D6676E2AEF /* PageLoopController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6204BFE13CB4CD90D5F4194F /* PageLoopController.swift */; };
 		207E14644E8E2A33AA5BE288 /* RegionOverlayPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10BD94BD00BC37695F2E733E /* RegionOverlayPanel.swift */; };
 		39120A1C2BF7F24FD7C71EE3 /* OptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F612327F3FD3E4A0D777DBE0 /* OptionsView.swift */; };
+		53E3B8F689C12AF5979067C8 /* ScanFlashPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56E4EEC10D79F1E22853C04 /* ScanFlashPanel.swift */; };
 		5974258E8B0B4A8EFF343D75 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2632D9B6A374F6811F184D36 /* MenuBarView.swift */; };
 		608D29A31A7662553C64FE27 /* CaptureService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4C8A2645FD1506F2FD984AB /* CaptureService.swift */; };
 		68F63C6AE6D50627D2801E55 /* OCRRegionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A2FD1436A6D4FA5B2E1D0C /* OCRRegionManager.swift */; };
@@ -49,6 +50,7 @@
 		98CB6D31155982D427AD4D32 /* SourceWindowFocusMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceWindowFocusMonitor.swift; sourceTree = "<group>"; };
 		9BE0EA0B8E77C051933A24EB /* TextExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextExtractor.swift; sourceTree = "<group>"; };
 		9C8F772841920E28C1CBF7E4 /* TextStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextStore.swift; sourceTree = "<group>"; };
+		B56E4EEC10D79F1E22853C04 /* ScanFlashPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanFlashPanel.swift; sourceTree = "<group>"; };
 		C84F9CD3F0AA51C30D900723 /* ScreenCaptureContentCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureContentCache.swift; sourceTree = "<group>"; };
 		DBD3D2BAB10B55B966D8214E /* OCRRegion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRRegion.swift; sourceTree = "<group>"; };
 		E3BEB69B3F33D690BA0C15CC /* KeySimulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeySimulator.swift; sourceTree = "<group>"; };
@@ -179,6 +181,7 @@
 			children = (
 				64A2FD1436A6D4FA5B2E1D0C /* OCRRegionManager.swift */,
 				10BD94BD00BC37695F2E733E /* RegionOverlayPanel.swift */,
+				B56E4EEC10D79F1E22853C04 /* ScanFlashPanel.swift */,
 			);
 			path = Regions;
 			sourceTree = "<group>";
@@ -278,6 +281,7 @@
 				9268CC2D1BD7B37549DCE299 /* ProfileStore.swift in Sources */,
 				87FC76480D996BBAAC88A582 /* ReaderProfile.swift in Sources */,
 				207E14644E8E2A33AA5BE288 /* RegionOverlayPanel.swift in Sources */,
+				53E3B8F689C12AF5979067C8 /* ScanFlashPanel.swift in Sources */,
 				906B2ADCB0D0D572CBD08A4F /* ScreenCaptureContentCache.swift in Sources */,
 				153D72D6E7798B694FB38458 /* SourceWindowFocusMonitor.swift in Sources */,
 				026A31972A82E36D6621BF17 /* TextExtractor.swift in Sources */,

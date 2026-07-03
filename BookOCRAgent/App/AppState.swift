@@ -19,6 +19,9 @@ final class AppState: ObservableObject {
     init() {
         Self.current = self
         regionManager.configure(profileStore: profileStore)
+        loopController.onScan = { [weak self] windowFrame, regions in
+            self?.regionManager.flashScan(windowFrame: windowFrame, regions: regions)
+        }
         forwardChildUpdates()
         Task { await refreshPermissionStatus() }
     }
@@ -128,6 +131,10 @@ final class AppState: ObservableObject {
     func stop() {
         loopController.stop()
         regionManager.showOverlays()
+    }
+
+    func toggleEditRegions() {
+        regionManager.toggleEditing()
     }
 
     func removeLastRegion() {

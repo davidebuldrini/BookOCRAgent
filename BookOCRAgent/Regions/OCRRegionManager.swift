@@ -5,9 +5,11 @@ import Foundation
 @MainActor
 final class OCRRegionManager: ObservableObject {
     @Published private(set) var isSelecting = false
+    @Published private(set) var isEditing = false
     @Published private(set) var overlayVisible = true
 
     private var overlayController: RegionOverlayController?
+    private let scanFlash = ScanFlashController()
     private weak var profileStore: ProfileStore?
     private let focusMonitor: SourceWindowFocusMonitor
     private var focusCancellable: AnyCancellable?
@@ -29,13 +31,19 @@ final class OCRRegionManager: ObservableObject {
 
     func beginSelection(for windowFrame: CGRect) {
         isSelecting = true
-        showOverlay(windowFrame: windowFrame, interactive: true) { [weak self] rect in
+        isEditing = false
+        showOverlay(windowFrame: windowFrame, mode: .select, onSelection: { [weak self] rect in
             guard let self, let profileStore = self.profileStore else { return }
             profileStore.addRegion(rect)
             self.isSelecting = false
             self.restartFocusMonitorIfNeeded()
             self.refreshOverlays()
-        }
+        })
+    }
+
+    func toggleEditing() {
+        isEditing.toggle()
+        refreshOverlays()
     }
 
     func refreshOverlays() {
@@ -55,6 +63,9 @@ final class OCRRegionManager: ObservableObject {
         }
 
         guard focusMonitor.isSourceWindowFrontmost else {
+            if isEditing {
+                isEditing = false
+            }
             hideOverlay()
             return
         }
@@ -64,6 +75,7 @@ final class OCRRegionManager: ObservableObject {
 
     func hideOverlays() {
         overlayVisible = false
+        isEditing = false
         focusMonitor.stop()
         hideOverlay()
     }
@@ -72,6 +84,10 @@ final class OCRRegionManager: ObservableObject {
         overlayVisible = true
         restartFocusMonitorIfNeeded()
         refreshOverlays()
+    }
+
+    func flashScan(windowFrame: CGRect, regions: [OCRRegion]) {
+        scanFlash.flash(windowFrame: windowFrame, regions: regions)
     }
 
     func restartFocusMonitorIfNeeded() {
@@ -96,6 +112,7 @@ final class OCRRegionManager: ObservableObject {
     }
 
     private func showOverlayForTargetWindow(windowID: UInt32, profileStore: ProfileStore) {
+        let mode: OverlayMode = isEditing ? .edit : .display
         Task {
             do {
                 let resolver = WindowResolver()
@@ -106,7 +123,7 @@ final class OCRRegionManager: ObservableObject {
                 }
                 showOverlay(
                     windowFrame: window.frame,
-                    interactive: false,
+                    mode: mode,
                     regions: profileStore.profile.sortedRegions,
                     onSelection: nil
                 )
@@ -118,7 +135,7 @@ final class OCRRegionManager: ObservableObject {
 
     private func showOverlay(
         windowFrame: CGRect,
-        interactive: Bool,
+        mode: OverlayMode,
         regions: [OCRRegion] = [],
         onSelection: ((CGRect) -> Void)?
     ) {
@@ -126,8 +143,11 @@ final class OCRRegionManager: ObservableObject {
         let controller = RegionOverlayController(
             windowFrame: windowFrame,
             regions: regions,
-            interactive: interactive,
-            onSelection: onSelection
+            mode: mode,
+            onSelection: onSelection,
+            onRegionUpdate: { [weak self] id, rect in
+                self?.profileStore?.updateRegion(id: id, rect: rect)
+            }
         )
         overlayController = controller
         controller.show()

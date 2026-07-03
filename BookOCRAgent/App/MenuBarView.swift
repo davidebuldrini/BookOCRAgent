@@ -28,6 +28,17 @@ struct MenuBarView: View {
                         .disabled(true)
                 }
 
+                Button(
+                    appState.regionManager.isEditing
+                        ? "Fine modifica regioni"
+                        : "Modifica regioni"
+                ) {
+                    appState.toggleEditRegions()
+                }
+                .disabled(
+                    appState.loopController.isRunning || !appState.isSourceWindowFrontmost
+                )
+
                 Button("Rimuovi ultima regione") {
                     appState.removeLastRegion()
                 }

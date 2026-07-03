@@ -28,6 +28,11 @@ final class ProfileStore: ObservableObject {
         profile.regions.append(region)
     }
 
+    func updateRegion(id: UUID, rect: CGRect) {
+        guard let index = profile.regions.firstIndex(where: { $0.id == id }) else { return }
+        profile.regions[index].normalizedRect = CodableRect(rect: rect)
+    }
+
     func removeLastRegion() {
         guard !profile.regions.isEmpty else { return }
         let maxOrder = profile.regions.map(\.order).max() ?? 0
