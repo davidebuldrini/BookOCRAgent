@@ -1,0 +1,485 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 54;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		026A31972A82E36D6621BF17 /* TextExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BE0EA0B8E77C051933A24EB /* TextExtractor.swift */; };
+		153D72D6E7798B694FB38458 /* SourceWindowFocusMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98CB6D31155982D427AD4D32 /* SourceWindowFocusMonitor.swift */; };
+		1CA0A230612313D6676E2AEF /* PageLoopController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6204BFE13CB4CD90D5F4194F /* PageLoopController.swift */; };
+		207E14644E8E2A33AA5BE288 /* RegionOverlayPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10BD94BD00BC37695F2E733E /* RegionOverlayPanel.swift */; };
+		39120A1C2BF7F24FD7C71EE3 /* OptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F612327F3FD3E4A0D777DBE0 /* OptionsView.swift */; };
+		5974258E8B0B4A8EFF343D75 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2632D9B6A374F6811F184D36 /* MenuBarView.swift */; };
+		608D29A31A7662553C64FE27 /* CaptureService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4C8A2645FD1506F2FD984AB /* CaptureService.swift */; };
+		68F63C6AE6D50627D2801E55 /* OCRRegionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A2FD1436A6D4FA5B2E1D0C /* OCRRegionManager.swift */; };
+		7934DC92241A1128C8AEF98B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 42E569F61FE29A3C64ED8990 /* Assets.xcassets */; };
+		84BB2AD75EC23D7165775BB3 /* KeyBinding.swift in Sources */ = {isa = PBXBuildFile; fileRef = F93A26A1B785B88FD44623BC /* KeyBinding.swift */; };
+		853D2424ECF46DD3178E1584 /* KeySimulator.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3BEB69B3F33D690BA0C15CC /* KeySimulator.swift */; };
+		87FC76480D996BBAAC88A582 /* ReaderProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19EAB11500E240AA62D06FB3 /* ReaderProfile.swift */; };
+		906B2ADCB0D0D572CBD08A4F /* ScreenCaptureContentCache.swift in Sources */ = {isa = PBXBuildFile; fileRef = C84F9CD3F0AA51C30D900723 /* ScreenCaptureContentCache.swift */; };
+		9268CC2D1BD7B37549DCE299 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FA95157A3559FC83C42C338 /* ProfileStore.swift */; };
+		9986747115749178C73E9F22 /* EndDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7519ED3F7BC6E9F5DFE1BC95 /* EndDetector.swift */; };
+		A836D4321540A674BF4A31C9 /* TextStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C8F772841920E28C1CBF7E4 /* TextStore.swift */; };
+		B266335C8E4A59073F618544 /* OCRRegion.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBD3D2BAB10B55B966D8214E /* OCRRegion.swift */; };
+		BFAA06F2500F5625A4AB1684 /* PermissionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82C4EC1EF303853505E800B6 /* PermissionManager.swift */; };
+		E1BE6EAF4871F98EEA92DBD0 /* BookOCRAgentApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3BCFE861912C41A38E5E2AA0 /* BookOCRAgentApp.swift */; };
+		E92414F15182464E329D664A /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 355E8ED1C2E89C25E9F75A73 /* AppState.swift */; };
+		F40CCB45F04DA9D7ED5927DE /* WindowResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03EEC50D04C950E0CEA6624C /* WindowResolver.swift */; };
+		F4AC75E92913820F39E13F2C /* AppWindowPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7872058F1CA9C3AC2F2C3777 /* AppWindowPresenter.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		03EEC50D04C950E0CEA6624C /* WindowResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowResolver.swift; sourceTree = "<group>"; };
+		10BD94BD00BC37695F2E733E /* RegionOverlayPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionOverlayPanel.swift; sourceTree = "<group>"; };
+		19EAB11500E240AA62D06FB3 /* ReaderProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderProfile.swift; sourceTree = "<group>"; };
+		2632D9B6A374F6811F184D36 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
+		355E8ED1C2E89C25E9F75A73 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		3BBEB1351F9A306529169C87 /* BookOCRAgent.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BookOCRAgent.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		3BCFE861912C41A38E5E2AA0 /* BookOCRAgentApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookOCRAgentApp.swift; sourceTree = "<group>"; };
+		42E569F61FE29A3C64ED8990 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		6204BFE13CB4CD90D5F4194F /* PageLoopController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PageLoopController.swift; sourceTree = "<group>"; };
+		64A2FD1436A6D4FA5B2E1D0C /* OCRRegionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRRegionManager.swift; sourceTree = "<group>"; };
+		6FA95157A3559FC83C42C338 /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
+		7519ED3F7BC6E9F5DFE1BC95 /* EndDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndDetector.swift; sourceTree = "<group>"; };
+		7872058F1CA9C3AC2F2C3777 /* AppWindowPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppWindowPresenter.swift; sourceTree = "<group>"; };
+		82C4EC1EF303853505E800B6 /* PermissionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionManager.swift; sourceTree = "<group>"; };
+		98CB6D31155982D427AD4D32 /* SourceWindowFocusMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceWindowFocusMonitor.swift; sourceTree = "<group>"; };
+		9BE0EA0B8E77C051933A24EB /* TextExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextExtractor.swift; sourceTree = "<group>"; };
+		9C8F772841920E28C1CBF7E4 /* TextStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextStore.swift; sourceTree = "<group>"; };
+		C84F9CD3F0AA51C30D900723 /* ScreenCaptureContentCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenCaptureContentCache.swift; sourceTree = "<group>"; };
+		DBD3D2BAB10B55B966D8214E /* OCRRegion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OCRRegion.swift; sourceTree = "<group>"; };
+		E3BEB69B3F33D690BA0C15CC /* KeySimulator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeySimulator.swift; sourceTree = "<group>"; };
+		E4C8A2645FD1506F2FD984AB /* CaptureService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CaptureService.swift; sourceTree = "<group>"; };
+		F612327F3FD3E4A0D777DBE0 /* OptionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OptionsView.swift; sourceTree = "<group>"; };
+		F93A26A1B785B88FD44623BC /* KeyBinding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyBinding.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		0D6EC0F6CD01C701B4F74BE2 /* Infrastructure */ = {
+			isa = PBXGroup;
+			children = (
+				C84F9CD3F0AA51C30D900723 /* ScreenCaptureContentCache.swift */,
+			);
+			path = Infrastructure;
+			sourceTree = "<group>";
+		};
+		0F21D04AF1E09DAA341EC6B7 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				355E8ED1C2E89C25E9F75A73 /* AppState.swift */,
+				7872058F1CA9C3AC2F2C3777 /* AppWindowPresenter.swift */,
+				3BCFE861912C41A38E5E2AA0 /* BookOCRAgentApp.swift */,
+				2632D9B6A374F6811F184D36 /* MenuBarView.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		586A875582A542A82B4E71D3 /* Models */ = {
+			isa = PBXGroup;
+			children = (
+				F93A26A1B785B88FD44623BC /* KeyBinding.swift */,
+				DBD3D2BAB10B55B966D8214E /* OCRRegion.swift */,
+				19EAB11500E240AA62D06FB3 /* ReaderProfile.swift */,
+			);
+			path = Models;
+			sourceTree = "<group>";
+		};
+		5D2BAAFD8FEC06815E8D116E = {
+			isa = PBXGroup;
+			children = (
+				D4C5DEE4F4D8BE2EE658CA6A /* BookOCRAgent */,
+				7141DC2A4C138233591D4598 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		7141DC2A4C138233591D4598 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				3BBEB1351F9A306529169C87 /* BookOCRAgent.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		8F639439199243FF04F7FE09 /* Storage */ = {
+			isa = PBXGroup;
+			children = (
+				6FA95157A3559FC83C42C338 /* ProfileStore.swift */,
+				9C8F772841920E28C1CBF7E4 /* TextStore.swift */,
+			);
+			path = Storage;
+			sourceTree = "<group>";
+		};
+		93ABE35891085B11C97AEB22 /* Permissions */ = {
+			isa = PBXGroup;
+			children = (
+				82C4EC1EF303853505E800B6 /* PermissionManager.swift */,
+			);
+			path = Permissions;
+			sourceTree = "<group>";
+		};
+		9A473911EC7D50A16E81725D /* Core */ = {
+			isa = PBXGroup;
+			children = (
+				7519ED3F7BC6E9F5DFE1BC95 /* EndDetector.swift */,
+				6204BFE13CB4CD90D5F4194F /* PageLoopController.swift */,
+				586A875582A542A82B4E71D3 /* Models */,
+			);
+			path = Core;
+			sourceTree = "<group>";
+		};
+		A4051BCE5D29C94005F5E76C /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				F612327F3FD3E4A0D777DBE0 /* OptionsView.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		C6E0733BD85892CADCE5AF6D /* Capture */ = {
+			isa = PBXGroup;
+			children = (
+				E4C8A2645FD1506F2FD984AB /* CaptureService.swift */,
+				98CB6D31155982D427AD4D32 /* SourceWindowFocusMonitor.swift */,
+				03EEC50D04C950E0CEA6624C /* WindowResolver.swift */,
+			);
+			path = Capture;
+			sourceTree = "<group>";
+		};
+		CF0952FE30558E7C76971450 /* OCR */ = {
+			isa = PBXGroup;
+			children = (
+				9BE0EA0B8E77C051933A24EB /* TextExtractor.swift */,
+			);
+			path = OCR;
+			sourceTree = "<group>";
+		};
+		D4C5DEE4F4D8BE2EE658CA6A /* BookOCRAgent */ = {
+			isa = PBXGroup;
+			children = (
+				42E569F61FE29A3C64ED8990 /* Assets.xcassets */,
+				0F21D04AF1E09DAA341EC6B7 /* App */,
+				C6E0733BD85892CADCE5AF6D /* Capture */,
+				9A473911EC7D50A16E81725D /* Core */,
+				0D6EC0F6CD01C701B4F74BE2 /* Infrastructure */,
+				FED5F8EE2869B64C5901B9C4 /* Input */,
+				CF0952FE30558E7C76971450 /* OCR */,
+				93ABE35891085B11C97AEB22 /* Permissions */,
+				E22E0A1280775C845F0B1277 /* Regions */,
+				A4051BCE5D29C94005F5E76C /* Settings */,
+				8F639439199243FF04F7FE09 /* Storage */,
+			);
+			path = BookOCRAgent;
+			sourceTree = "<group>";
+		};
+		E22E0A1280775C845F0B1277 /* Regions */ = {
+			isa = PBXGroup;
+			children = (
+				64A2FD1436A6D4FA5B2E1D0C /* OCRRegionManager.swift */,
+				10BD94BD00BC37695F2E733E /* RegionOverlayPanel.swift */,
+			);
+			path = Regions;
+			sourceTree = "<group>";
+		};
+		FED5F8EE2869B64C5901B9C4 /* Input */ = {
+			isa = PBXGroup;
+			children = (
+				E3BEB69B3F33D690BA0C15CC /* KeySimulator.swift */,
+			);
+			path = Input;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		878E5D6C156962D8E387F4E2 /* BookOCRAgent */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = E79F9702AADC5B3E1C198797 /* Build configuration list for PBXNativeTarget "BookOCRAgent" */;
+			buildPhases = (
+				2032D01DD9B59BFA2A8EA353 /* Sources */,
+				5423C1E16A2A353280BBFC7F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BookOCRAgent;
+			packageProductDependencies = (
+			);
+			productName = BookOCRAgent;
+			productReference = 3BBEB1351F9A306529169C87 /* BookOCRAgent.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		D007CC6DFC1B682E1D149C85 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					878E5D6C156962D8E387F4E2 = {
+						DevelopmentTeam = FAF7J27UQA;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = B743B7B8EC21550F58BB8D42 /* Build configuration list for PBXProject "BookOCRAgent" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 5D2BAAFD8FEC06815E8D116E;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 54;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				878E5D6C156962D8E387F4E2 /* BookOCRAgent */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5423C1E16A2A353280BBFC7F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7934DC92241A1128C8AEF98B /* Assets.xcassets in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2032D01DD9B59BFA2A8EA353 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				E92414F15182464E329D664A /* AppState.swift in Sources */,
+				F4AC75E92913820F39E13F2C /* AppWindowPresenter.swift in Sources */,
+				E1BE6EAF4871F98EEA92DBD0 /* BookOCRAgentApp.swift in Sources */,
+				608D29A31A7662553C64FE27 /* CaptureService.swift in Sources */,
+				9986747115749178C73E9F22 /* EndDetector.swift in Sources */,
+				84BB2AD75EC23D7165775BB3 /* KeyBinding.swift in Sources */,
+				853D2424ECF46DD3178E1584 /* KeySimulator.swift in Sources */,
+				5974258E8B0B4A8EFF343D75 /* MenuBarView.swift in Sources */,
+				B266335C8E4A59073F618544 /* OCRRegion.swift in Sources */,
+				68F63C6AE6D50627D2801E55 /* OCRRegionManager.swift in Sources */,
+				39120A1C2BF7F24FD7C71EE3 /* OptionsView.swift in Sources */,
+				1CA0A230612313D6676E2AEF /* PageLoopController.swift in Sources */,
+				BFAA06F2500F5625A4AB1684 /* PermissionManager.swift in Sources */,
+				9268CC2D1BD7B37549DCE299 /* ProfileStore.swift in Sources */,
+				87FC76480D996BBAAC88A582 /* ReaderProfile.swift in Sources */,
+				207E14644E8E2A33AA5BE288 /* RegionOverlayPanel.swift in Sources */,
+				906B2ADCB0D0D572CBD08A4F /* ScreenCaptureContentCache.swift in Sources */,
+				153D72D6E7798B694FB38458 /* SourceWindowFocusMonitor.swift in Sources */,
+				026A31972A82E36D6621BF17 /* TextExtractor.swift in Sources */,
+				A836D4321540A674BF4A31C9 /* TextStore.swift in Sources */,
+				F40CCB45F04DA9D7ED5927DE /* WindowResolver.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		0F51837EEC2997D12725F9B7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BookOCRAgent/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.bookocragent.BookOCRAgent;
+				PRODUCT_NAME = BookOCRAgent;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		615FF5860E716DF83F9AFEF7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = BookOCRAgent/BookOCRAgent.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				DEVELOPMENT_TEAM = FAF7J27UQA;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				INFOPLIST_FILE = BookOCRAgent/Info.plist;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Release;
+		};
+		6FCC1C77BEFF7BBDA0C3176A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				COMBINE_HIDPI_IMAGES = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = BookOCRAgent/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.bookocragent.BookOCRAgent;
+				PRODUCT_NAME = BookOCRAgent;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		8158A9F68A6D3C0BA1536B13 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_ENTITLEMENTS = BookOCRAgent/BookOCRAgent.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				DEVELOPMENT_TEAM = FAF7J27UQA;
+				ENABLE_HARDENED_RUNTIME = YES;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				INFOPLIST_FILE = BookOCRAgent/Info.plist;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				MARKETING_VERSION = 1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.9;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		B743B7B8EC21550F58BB8D42 /* Build configuration list for PBXProject "BookOCRAgent" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				8158A9F68A6D3C0BA1536B13 /* Debug */,
+				615FF5860E716DF83F9AFEF7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		E79F9702AADC5B3E1C198797 /* Build configuration list for PBXNativeTarget "BookOCRAgent" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6FCC1C77BEFF7BBDA0C3176A /* Debug */,
+				0F51837EEC2997D12725F9B7 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = D007CC6DFC1B682E1D149C85 /* Project object */;
+}

@@ -1,0 +1,100 @@
+import AppKit
+import SwiftUI
+
+struct OptionsView: View {
+    @ObservedObject var profileStore: ProfileStore
+    var onClose: (() -> Void)?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        Form {
+            Section("Voltapagina") {
+                Picker("Tasto voltapagina", selection: pageTurnKeyBinding) {
+                    ForEach(KeyBinding.presets, id: \.self) { binding in
+                        Text(binding.displayName).tag(binding)
+                    }
+                }
+            }
+
+            Section("Tempi") {
+                HStack {
+                    Text("Attesa prima di scansionare")
+                    Spacer()
+                    TextField("", value: $profileStore.profile.scanDelaySeconds, format: .number)
+                        .frame(width: 60)
+                        .multilineTextAlignment(.trailing)
+                    Text("sec")
+                }
+
+                HStack {
+                    Text("Attesa post-voltapagina")
+                    Spacer()
+                    TextField("", value: $profileStore.profile.pageTurnDelayMs, format: .number)
+                        .frame(width: 60)
+                        .multilineTextAlignment(.trailing)
+                    Text("ms")
+                }
+            }
+
+            Section("OCR") {
+                TextField("Lingue (es. it-IT, en-US)", text: languagesBinding)
+            }
+
+            Section("Output") {
+                HStack {
+                    Text(profileStore.profile.outputDirectory.path)
+                        .lineLimit(2)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Scegli...") { chooseOutputDirectory() }
+                }
+            }
+        }
+        .formStyle(.grouped)
+        .frame(width: 420, height: 360)
+        .navigationTitle("Opzioni")
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button("Chiudi") {
+                    if let onClose {
+                        onClose()
+                    } else {
+                        dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    private var pageTurnKeyBinding: Binding<KeyBinding> {
+        Binding(
+            get: { profileStore.profile.pageTurnKey },
+            set: { profileStore.profile.pageTurnKey = $0 }
+        )
+    }
+
+    private var languagesBinding: Binding<String> {
+        Binding(
+            get: { profileStore.profile.ocrLanguages.joined(separator: ", ") },
+            set: {
+                profileStore.profile.ocrLanguages = $0
+                    .split(separator: ",")
+                    .map { $0.trimmingCharacters(in: .whitespaces) }
+                    .filter { !$0.isEmpty }
+            }
+        )
+    }
+
+    private func chooseOutputDirectory() {
+        let panel = NSOpenPanel()
+        panel.canChooseDirectories = true
+        panel.canChooseFiles = false
+        panel.allowsMultipleSelection = false
+        panel.prompt = "Seleziona"
+
+        if panel.runModal() == .OK, let url = panel.url {
+            profileStore.profile.outputDirectoryPath = url.path
+        }
+    }
+}
