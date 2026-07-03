@@ -9,6 +9,7 @@ struct ReaderProfile: Codable {
     var scanDelaySeconds: Double
     var pageTurnDelayMs: Int
     var ocrLanguages: [String]
+    var ocrSensitivity: Double
     var outputDirectoryPath: String
 
     static let `default` = ReaderProfile(
@@ -20,6 +21,7 @@ struct ReaderProfile: Codable {
         scanDelaySeconds: 2.0,
         pageTurnDelayMs: 1000,
         ocrLanguages: ["it-IT", "en-US"],
+        ocrSensitivity: 0.5,
         outputDirectoryPath: defaultOutputPath
     )
 
@@ -36,6 +38,61 @@ struct ReaderProfile: Codable {
     var sortedRegions: [OCRRegion] {
         regions.sorted { $0.order < $1.order }
     }
+
+    var ocrConfiguration: OCRConfiguration {
+        OCRConfiguration(languages: ocrLanguages, sensitivity: ocrSensitivity)
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case targetWindowID
+        case targetWindowBundleID
+        case targetWindowTitle
+        case regions
+        case pageTurnKey
+        case scanDelaySeconds
+        case pageTurnDelayMs
+        case ocrLanguages
+        case ocrSensitivity
+        case outputDirectoryPath
+    }
+
+    init(
+        targetWindowID: UInt32?,
+        targetWindowBundleID: String?,
+        targetWindowTitle: String?,
+        regions: [OCRRegion],
+        pageTurnKey: KeyBinding,
+        scanDelaySeconds: Double,
+        pageTurnDelayMs: Int,
+        ocrLanguages: [String],
+        ocrSensitivity: Double,
+        outputDirectoryPath: String
+    ) {
+        self.targetWindowID = targetWindowID
+        self.targetWindowBundleID = targetWindowBundleID
+        self.targetWindowTitle = targetWindowTitle
+        self.regions = regions
+        self.pageTurnKey = pageTurnKey
+        self.scanDelaySeconds = scanDelaySeconds
+        self.pageTurnDelayMs = pageTurnDelayMs
+        self.ocrLanguages = ocrLanguages
+        self.ocrSensitivity = ocrSensitivity
+        self.outputDirectoryPath = outputDirectoryPath
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        targetWindowID = try container.decodeIfPresent(UInt32.self, forKey: .targetWindowID)
+        targetWindowBundleID = try container.decodeIfPresent(String.self, forKey: .targetWindowBundleID)
+        targetWindowTitle = try container.decodeIfPresent(String.self, forKey: .targetWindowTitle)
+        regions = try container.decode([OCRRegion].self, forKey: .regions)
+        pageTurnKey = try container.decode(KeyBinding.self, forKey: .pageTurnKey)
+        scanDelaySeconds = try container.decode(Double.self, forKey: .scanDelaySeconds)
+        pageTurnDelayMs = try container.decode(Int.self, forKey: .pageTurnDelayMs)
+        ocrLanguages = try container.decode([String].self, forKey: .ocrLanguages)
+        ocrSensitivity = try container.decodeIfPresent(Double.self, forKey: .ocrSensitivity) ?? 0.5
+        outputDirectoryPath = try container.decode(String.self, forKey: .outputDirectoryPath)
+    }
 }
 
 enum LoopState: Equatable {
@@ -48,6 +105,7 @@ enum LoopState: Equatable {
     case waiting(secondsRemaining: Double)
     case finished(reason: String)
     case error(String)
+    case message(String)
 
     var statusText: String {
         switch self {
@@ -69,6 +127,8 @@ enum LoopState: Equatable {
             return "Fine: \(reason)"
         case .error(let message):
             return "Errore: \(message)"
+        case .message(let message):
+            return message
         }
     }
 }

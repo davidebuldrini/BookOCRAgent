@@ -49,6 +49,11 @@ final class PageLoopController: ObservableObject {
         state = .error(message)
     }
 
+    func reportIdleMessage(_ message: String) {
+        guard !isRunning else { return }
+        state = .message(message)
+    }
+
     private func runLoop(profile: ReaderProfile) async {
         do {
             if textStore == nil {
@@ -82,7 +87,7 @@ final class PageLoopController: ObservableObject {
                     do {
                         let text = try await textExtractor.extractText(
                             from: crop,
-                            languages: profile.ocrLanguages
+                            configuration: profile.ocrConfiguration
                         )
                         regionTexts.append(text)
                     } catch TextExtractorError.noTextFound {

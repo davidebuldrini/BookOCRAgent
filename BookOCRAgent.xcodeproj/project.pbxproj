@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		026A31972A82E36D6621BF17 /* TextExtractor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9BE0EA0B8E77C051933A24EB /* TextExtractor.swift */; };
+		1059896800DB88E61091199F /* VisionDebugOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8BAA206EC80C61DC7D698A1B /* VisionDebugOverlay.swift */; };
 		153D72D6E7798B694FB38458 /* SourceWindowFocusMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98CB6D31155982D427AD4D32 /* SourceWindowFocusMonitor.swift */; };
 		1CA0A230612313D6676E2AEF /* PageLoopController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6204BFE13CB4CD90D5F4194F /* PageLoopController.swift */; };
 		207E14644E8E2A33AA5BE288 /* RegionOverlayPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10BD94BD00BC37695F2E733E /* RegionOverlayPanel.swift */; };
@@ -47,6 +48,7 @@
 		7519ED3F7BC6E9F5DFE1BC95 /* EndDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndDetector.swift; sourceTree = "<group>"; };
 		7872058F1CA9C3AC2F2C3777 /* AppWindowPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppWindowPresenter.swift; sourceTree = "<group>"; };
 		82C4EC1EF303853505E800B6 /* PermissionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionManager.swift; sourceTree = "<group>"; };
+		8BAA206EC80C61DC7D698A1B /* VisionDebugOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionDebugOverlay.swift; sourceTree = "<group>"; };
 		98CB6D31155982D427AD4D32 /* SourceWindowFocusMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceWindowFocusMonitor.swift; sourceTree = "<group>"; };
 		9BE0EA0B8E77C051933A24EB /* TextExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextExtractor.swift; sourceTree = "<group>"; };
 		9C8F772841920E28C1CBF7E4 /* TextStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextStore.swift; sourceTree = "<group>"; };
@@ -182,6 +184,7 @@
 				64A2FD1436A6D4FA5B2E1D0C /* OCRRegionManager.swift */,
 				10BD94BD00BC37695F2E733E /* RegionOverlayPanel.swift */,
 				B56E4EEC10D79F1E22853C04 /* ScanFlashPanel.swift */,
+				8BAA206EC80C61DC7D698A1B /* VisionDebugOverlay.swift */,
 			);
 			path = Regions;
 			sourceTree = "<group>";
@@ -286,6 +289,7 @@
 				153D72D6E7798B694FB38458 /* SourceWindowFocusMonitor.swift in Sources */,
 				026A31972A82E36D6621BF17 /* TextExtractor.swift in Sources */,
 				A836D4321540A674BF4A31C9 /* TextStore.swift in Sources */,
+				1059896800DB88E61091199F /* VisionDebugOverlay.swift in Sources */,
 				F40CCB45F04DA9D7ED5927DE /* WindowResolver.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

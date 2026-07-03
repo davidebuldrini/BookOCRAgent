@@ -39,6 +39,19 @@ struct MenuBarView: View {
                     appState.loopController.isRunning || !appState.isSourceWindowFrontmost
                 )
 
+                Button(
+                    appState.regionManager.isVisionDebugVisible
+                        ? "Nascondi box Vision"
+                        : "Test OCR"
+                ) {
+                    appState.toggleVisionDebug()
+                }
+                .disabled(
+                    appState.loopController.isRunning
+                        || (!appState.regionManager.isVisionDebugVisible
+                            && !appState.isSourceWindowFrontmost)
+                )
+
                 Button("Rimuovi ultima regione") {
                     appState.removeLastRegion()
                 }

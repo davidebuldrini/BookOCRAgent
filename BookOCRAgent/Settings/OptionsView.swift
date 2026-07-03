@@ -38,6 +38,23 @@ struct OptionsView: View {
 
             Section("OCR") {
                 TextField("Lingue (es. it-IT, en-US)", text: languagesBinding)
+
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        Text("Sensibilità OCR")
+                        Spacer()
+                        Text(sensitivityLabel)
+                            .foregroundStyle(.secondary)
+                    }
+                    Slider(
+                        value: $profileStore.profile.ocrSensitivity,
+                        in: 0...1,
+                        step: 0.05
+                    )
+                    Text("Valori più alti rilevano testo più piccolo (frasi corte, note). Può rallentare l'OCR.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
             }
 
             Section("Output") {
@@ -52,7 +69,7 @@ struct OptionsView: View {
             }
         }
         .formStyle(.grouped)
-        .frame(width: 420, height: 360)
+        .frame(width: 420, height: 400)
         .navigationTitle("Opzioni")
         .toolbar {
             ToolbarItem(placement: .confirmationAction) {
@@ -84,6 +101,17 @@ struct OptionsView: View {
                     .filter { !$0.isEmpty }
             }
         )
+    }
+
+    private var sensitivityLabel: String {
+        let value = profileStore.profile.ocrSensitivity
+        if value < 0.25 {
+            return "Bassa"
+        }
+        if value <= 0.75 {
+            return "Predefinita"
+        }
+        return "Alta"
     }
 
     private func chooseOutputDirectory() {
