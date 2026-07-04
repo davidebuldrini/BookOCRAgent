@@ -3,6 +3,8 @@ import AppKit
 @MainActor
 final class RegionOverlayController: NSWindowController {
     private let overlayView: RegionOverlayView
+    private var mouseMonitor: Any?
+    private var localMouseMonitor: Any?
 
     init(
         windowFrame: CGRect,
@@ -27,14 +29,28 @@ final class RegionOverlayController: NSWindowController {
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.hidesOnDeactivate = false
-        panel.ignoresMouseEvents = false
+        // Start click-through; enabled only while the cursor is over a region.
+        panel.ignoresMouseEvents = true
 
         super.init(window: panel)
+        overlayView.onInteractionChange = { [weak self] in
+            self?.updateClickThrough()
+        }
     }
 
     @available(*, unavailable)
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+
+    deinit {
+        // Monitors must be removed off the main-actor-isolated stop path.
+        if let mouseMonitor {
+            NSEvent.removeMonitor(mouseMonitor)
+        }
+        if let localMouseMonitor {
+            NSEvent.removeMonitor(localMouseMonitor)
+        }
     }
 
     func show(below chrome: NSWindow? = nil) {
@@ -45,6 +61,13 @@ final class RegionOverlayController: NSWindowController {
         } else {
             window.orderFrontRegardless()
         }
+        startClickThroughMonitoring()
+        updateClickThrough()
+    }
+
+    override func close() {
+        stopClickThroughMonitoring()
+        super.close()
     }
 
     var isDragging: Bool { overlayView.isDragging }
@@ -52,11 +75,51 @@ final class RegionOverlayController: NSWindowController {
     func updateRegions(_ regions: [OCRRegion]) {
         guard !overlayView.isDragging else { return }
         overlayView.updateRegions(regions)
+        updateClickThrough()
     }
 
     func setFrame(_ frame: CGRect) {
         guard !overlayView.isDragging else { return }
         window?.setFrame(frame, display: true)
+        updateClickThrough()
+    }
+
+    /// Outside the selection rect, let clicks reach the reader so it becomes key.
+    private func updateClickThrough() {
+        guard let window else { return }
+        if overlayView.isDragging {
+            window.ignoresMouseEvents = false
+            return
+        }
+        window.ignoresMouseEvents = !overlayView.capturesMouse(atScreenPoint: NSEvent.mouseLocation)
+    }
+
+    private func startClickThroughMonitoring() {
+        stopClickThroughMonitoring()
+        let handler: (NSEvent) -> Void = { [weak self] _ in
+            self?.updateClickThrough()
+        }
+        mouseMonitor = NSEvent.addGlobalMonitorForEvents(
+            matching: [.mouseMoved, .leftMouseDragged, .leftMouseUp],
+            handler: handler
+        )
+        localMouseMonitor = NSEvent.addLocalMonitorForEvents(
+            matching: [.mouseMoved, .leftMouseDragged, .leftMouseUp]
+        ) { event in
+            handler(event)
+            return event
+        }
+    }
+
+    private func stopClickThroughMonitoring() {
+        if let mouseMonitor {
+            NSEvent.removeMonitor(mouseMonitor)
+            self.mouseMonitor = nil
+        }
+        if let localMouseMonitor {
+            NSEvent.removeMonitor(localMouseMonitor)
+            self.localMouseMonitor = nil
+        }
     }
 }
 
@@ -109,6 +172,7 @@ final class RegionOverlayView: NSView {
     private var regions: [OCRRegion]
     private let onRegionUpdate: ((UUID, CGRect) -> Void)?
     private var drag: DragOperation?
+    var onInteractionChange: (() -> Void)?
 
     init(
         regions: [OCRRegion],
@@ -132,6 +196,14 @@ final class RegionOverlayView: NSView {
         guard drag == nil else { return }
         self.regions = regions
         needsDisplay = true
+    }
+
+    /// Whether the selection (or its resize handles) contains the screen point.
+    func capturesMouse(atScreenPoint screenPoint: NSPoint) -> Bool {
+        guard let window else { return false }
+        let windowPoint = window.convertPoint(fromScreen: screenPoint)
+        let local = convert(windowPoint, from: nil)
+        return hitRegion(at: local) != nil
     }
 
     override func updateTrackingAreas() {
@@ -172,12 +244,15 @@ final class RegionOverlayView: NSView {
     /// Pass clicks through empty areas so the reader stays usable; only regions capture drags.
     override func hitTest(_ point: NSPoint) -> NSView? {
         let local = convert(point, from: superview)
+        return hitRegion(at: local) != nil ? self : nil
+    }
 
+    private func hitRegion(at local: NSPoint) -> OCRRegion? {
         for region in regions.reversed() {
             let rect = pixelRect(from: region.rect)
                 .insetBy(dx: -Self.handleHitRadius, dy: -Self.handleHitRadius)
             if rect.contains(local) {
-                return self
+                return region
             }
         }
         return nil
@@ -231,6 +306,7 @@ final class RegionOverlayView: NSView {
         } else {
             drag = nil
         }
+        onInteractionChange?()
         updateCursor(at: point)
         needsDisplay = true
     }
@@ -267,6 +343,7 @@ final class RegionOverlayView: NSView {
         }
 
         drag = nil
+        onInteractionChange?()
         updateCursor(at: point)
         needsDisplay = true
     }

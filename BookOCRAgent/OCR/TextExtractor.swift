@@ -13,7 +13,6 @@ enum TextExtractorError: LocalizedError {
 }
 
 struct OCRConfiguration: Sendable {
-    let languages: [String]
     let minimumTextHeight: Float
 
     var clampedMinimumTextHeight: Float {
@@ -66,9 +65,8 @@ final class TextExtractor: @unchecked Sendable {
 
             request.recognitionLevel = .accurate
             request.usesLanguageCorrection = true
-            request.recognitionLanguages = configuration.languages
             request.minimumTextHeight = configuration.clampedMinimumTextHeight
-            request.automaticallyDetectsLanguage = configuration.languages.count > 1
+            request.automaticallyDetectsLanguage = true
 
             let handler = VNImageRequestHandler(cgImage: image, options: [:])
             do {

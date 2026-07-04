@@ -26,7 +26,7 @@ open BookOCRAgent.xcodeproj
 1. **Primo avvio** — se manca la Registrazione schermo, compare una guida per abilitarla in Impostazioni (come WordLasso)
 2. Porta in primo piano l'app lettore (es. Kindle, Preview, Books)
 3. C'è già una selezione OCR di default: passa il mouse sul pannello controlli o sulla regione per mostrarla e, se serve, spostala o ridimensionala
-4. **Opzioni...** — tasto voltapagina e tempo di attesa
+4. **Opzioni...** — tasto voltapagina e attesa post-voltapagina
 5. Clicca **Avvia** — al primo utilizzo chiede **Accessibilità** per il voltapagina automatico
 6. **Stop** — interrompe il loop
 

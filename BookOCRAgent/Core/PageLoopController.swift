@@ -90,7 +90,7 @@ final class PageLoopController: ObservableObject {
                     let result = try await processOnePage(profile: profile)
                     switch result {
                     case .continueLoop:
-                        try await waitScanDelay(profile: profile)
+                        continue
                     case .finished, .cancelled:
                         return
                     }
@@ -192,19 +192,6 @@ final class PageLoopController: ObservableObject {
 
         if Task.isCancelled { return .cancelled }
         return .continueLoop
-    }
-
-    private func waitScanDelay(profile: ReaderProfile) async throws {
-        let totalWait = profile.scanDelaySeconds
-        let step: Double = 0.1
-        var remaining = totalWait
-
-        while remaining > 0, !Task.isCancelled {
-            state = .waiting(secondsRemaining: remaining)
-            let sleepTime = min(step, remaining)
-            try await Task.sleep(nanoseconds: UInt64(sleepTime * 1_000_000_000))
-            remaining -= sleepTime
-        }
     }
 
     private func ensureTargetWindowFrontmost(_ window: WindowInfo) async {

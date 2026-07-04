@@ -25,19 +25,6 @@ struct OptionsView: View {
                     .foregroundStyle(.secondary)
 
                 HStack {
-                    Text("Attesa prima di scansionare")
-                        .font(.caption)
-                    Spacer()
-                    TextField("", value: $profileStore.profile.scanDelaySeconds, format: .number)
-                        .frame(width: 52)
-                        .multilineTextAlignment(.trailing)
-                        .controlSize(.small)
-                    Text("sec")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
-
-                HStack {
                     Text("Attesa post-voltapagina")
                         .font(.caption)
                     Spacer()
@@ -49,14 +36,6 @@ struct OptionsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
-            }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("OCR")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                TextField("Lingue (es. it-IT, en-US)", text: languagesBinding)
-                    .controlSize(.small)
             }
 
             VStack(alignment: .leading, spacing: 4) {
@@ -80,18 +59,6 @@ struct OptionsView: View {
         Binding(
             get: { profileStore.profile.pageTurnKey },
             set: { profileStore.profile.pageTurnKey = $0 }
-        )
-    }
-
-    private var languagesBinding: Binding<String> {
-        Binding(
-            get: { profileStore.profile.ocrLanguages.joined(separator: ", ") },
-            set: {
-                profileStore.profile.ocrLanguages = $0
-                    .split(separator: ",")
-                    .map { $0.trimmingCharacters(in: .whitespaces) }
-                    .filter { !$0.isEmpty }
-            }
         )
     }
 

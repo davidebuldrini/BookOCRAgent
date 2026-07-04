@@ -6,9 +6,7 @@ struct ReaderProfile: Codable {
     var targetWindowTitle: String?
     var regions: [OCRRegion]
     var pageTurnKey: KeyBinding
-    var scanDelaySeconds: Double
     var pageTurnDelayMs: Int
-    var ocrLanguages: [String]
     /// Fraction of image height (Vision `minimumTextHeight`), range 0...1.
     var minimumTextHeight: Double
     var outputDirectoryPath: String
@@ -21,9 +19,7 @@ struct ReaderProfile: Codable {
         targetWindowTitle: nil,
         regions: [.default],
         pageTurnKey: .rightArrow,
-        scanDelaySeconds: 2.0,
         pageTurnDelayMs: 1000,
-        ocrLanguages: ["it-IT", "en-US"],
         minimumTextHeight: defaultMinimumTextHeight,
         outputDirectoryPath: defaultOutputPath
     )
@@ -54,10 +50,7 @@ struct ReaderProfile: Codable {
     }
 
     var ocrConfiguration: OCRConfiguration {
-        OCRConfiguration(
-            languages: ocrLanguages,
-            minimumTextHeight: Float(minimumTextHeight)
-        )
+        OCRConfiguration(minimumTextHeight: Float(minimumTextHeight))
     }
 
     enum CodingKeys: String, CodingKey {
@@ -66,9 +59,7 @@ struct ReaderProfile: Codable {
         case targetWindowTitle
         case regions
         case pageTurnKey
-        case scanDelaySeconds
         case pageTurnDelayMs
-        case ocrLanguages
         case minimumTextHeight
         case ocrSensitivity
         case outputDirectoryPath
@@ -80,9 +71,7 @@ struct ReaderProfile: Codable {
         targetWindowTitle: String?,
         regions: [OCRRegion],
         pageTurnKey: KeyBinding,
-        scanDelaySeconds: Double,
         pageTurnDelayMs: Int,
-        ocrLanguages: [String],
         minimumTextHeight: Double,
         outputDirectoryPath: String
     ) {
@@ -91,9 +80,7 @@ struct ReaderProfile: Codable {
         self.targetWindowTitle = targetWindowTitle
         self.regions = regions
         self.pageTurnKey = pageTurnKey
-        self.scanDelaySeconds = scanDelaySeconds
         self.pageTurnDelayMs = pageTurnDelayMs
-        self.ocrLanguages = ocrLanguages
         self.minimumTextHeight = Self.clampedMinimumTextHeight(minimumTextHeight)
         self.outputDirectoryPath = outputDirectoryPath
     }
@@ -105,9 +92,7 @@ struct ReaderProfile: Codable {
         targetWindowTitle = try container.decodeIfPresent(String.self, forKey: .targetWindowTitle)
         regions = try container.decode([OCRRegion].self, forKey: .regions)
         pageTurnKey = try container.decode(KeyBinding.self, forKey: .pageTurnKey)
-        scanDelaySeconds = try container.decode(Double.self, forKey: .scanDelaySeconds)
         pageTurnDelayMs = try container.decode(Int.self, forKey: .pageTurnDelayMs)
-        ocrLanguages = try container.decode([String].self, forKey: .ocrLanguages)
         outputDirectoryPath = try container.decode(String.self, forKey: .outputDirectoryPath)
 
         if let height = try container.decodeIfPresent(Double.self, forKey: .minimumTextHeight) {
@@ -126,9 +111,7 @@ struct ReaderProfile: Codable {
         try container.encodeIfPresent(targetWindowTitle, forKey: .targetWindowTitle)
         try container.encode(regions, forKey: .regions)
         try container.encode(pageTurnKey, forKey: .pageTurnKey)
-        try container.encode(scanDelaySeconds, forKey: .scanDelaySeconds)
         try container.encode(pageTurnDelayMs, forKey: .pageTurnDelayMs)
-        try container.encode(ocrLanguages, forKey: .ocrLanguages)
         try container.encode(minimumTextHeight, forKey: .minimumTextHeight)
         try container.encode(outputDirectoryPath, forKey: .outputDirectoryPath)
     }
@@ -161,7 +144,6 @@ enum LoopState: Equatable {
     case savingPage
     case turningPage
     case retryingPageTurn(attempt: Int, maxAttempts: Int)
-    case waiting(secondsRemaining: Double)
     case finished(reason: String)
     case error(String)
     case message(String)
@@ -180,8 +162,6 @@ enum LoopState: Equatable {
             return "Voltapagina..."
         case .retryingPageTurn(let attempt, let maxAttempts):
             return "Pagina non girata, ritento (\(attempt)/\(maxAttempts))"
-        case .waiting(let seconds):
-            return String(format: "Attesa %.1fs", seconds)
         case .finished(let reason):
             return "Fine: \(reason)"
         case .error(let message):
