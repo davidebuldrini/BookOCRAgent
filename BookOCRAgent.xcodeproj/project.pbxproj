@@ -14,7 +14,6 @@
 		207E14644E8E2A33AA5BE288 /* RegionOverlayPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 10BD94BD00BC37695F2E733E /* RegionOverlayPanel.swift */; };
 		39120A1C2BF7F24FD7C71EE3 /* OptionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F612327F3FD3E4A0D777DBE0 /* OptionsView.swift */; };
 		53E3B8F689C12AF5979067C8 /* ScanFlashPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B56E4EEC10D79F1E22853C04 /* ScanFlashPanel.swift */; };
-		5974258E8B0B4A8EFF343D75 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2632D9B6A374F6811F184D36 /* MenuBarView.swift */; };
 		608D29A31A7662553C64FE27 /* CaptureService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4C8A2645FD1506F2FD984AB /* CaptureService.swift */; };
 		68F63C6AE6D50627D2801E55 /* OCRRegionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 64A2FD1436A6D4FA5B2E1D0C /* OCRRegionManager.swift */; };
 		7934DC92241A1128C8AEF98B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 42E569F61FE29A3C64ED8990 /* Assets.xcassets */; };
@@ -41,7 +40,6 @@
 		03EEC50D04C950E0CEA6624C /* WindowResolver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowResolver.swift; sourceTree = "<group>"; };
 		10BD94BD00BC37695F2E733E /* RegionOverlayPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegionOverlayPanel.swift; sourceTree = "<group>"; };
 		19EAB11500E240AA62D06FB3 /* ReaderProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReaderProfile.swift; sourceTree = "<group>"; };
-		2632D9B6A374F6811F184D36 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarView.swift; sourceTree = "<group>"; };
 		355E8ED1C2E89C25E9F75A73 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
 		3BBEB1351F9A306529169C87 /* BookOCRAgent.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = BookOCRAgent.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		3BCFE861912C41A38E5E2AA0 /* BookOCRAgentApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BookOCRAgentApp.swift; sourceTree = "<group>"; };
@@ -86,7 +84,6 @@
 				3BCFE861912C41A38E5E2AA0 /* BookOCRAgentApp.swift */,
 				51826D6D068E36B8E5793C6E /* ControlPanelPositionStore.swift */,
 				B1A8287FAF884ADDFDE5A151 /* ControlPanelView.swift */,
-				2632D9B6A374F6811F184D36 /* MenuBarView.swift */,
 				578FF24C7BDDE7F34780459B /* VisionDebugPreviewFrameStore.swift */,
 			);
 			path = App;
@@ -289,7 +286,6 @@
 				9986747115749178C73E9F22 /* EndDetector.swift in Sources */,
 				84BB2AD75EC23D7165775BB3 /* KeyBinding.swift in Sources */,
 				853D2424ECF46DD3178E1584 /* KeySimulator.swift in Sources */,
-				5974258E8B0B4A8EFF343D75 /* MenuBarView.swift in Sources */,
 				B266335C8E4A59073F618544 /* OCRRegion.swift in Sources */,
 				68F63C6AE6D50627D2801E55 /* OCRRegionManager.swift in Sources */,
 				39120A1C2BF7F24FD7C71EE3 /* OptionsView.swift in Sources */,

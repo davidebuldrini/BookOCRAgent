@@ -110,7 +110,7 @@ final class PageLoopController: ObservableObject {
         } catch KeySimulatorError.permissionDenied {
             isRunning = false
             closeSession()
-            state = .error("Permesso Accessibilità mancante. Usa il menu BookOCR.")
+            state = .error("Permesso Accessibilità mancante. Abilita i permessi nel pannello controlli.")
         } catch {
             state = .error(error.localizedDescription)
             isRunning = false

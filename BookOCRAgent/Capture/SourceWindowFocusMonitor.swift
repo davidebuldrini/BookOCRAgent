@@ -58,10 +58,14 @@ final class SourceWindowFocusMonitor: ObservableObject {
 
     private func isTargetFrontmost(windowID: UInt32) -> Bool {
         let frontmostBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let ourBundleID = Bundle.main.bundleIdentifier
 
         // Another app is active: source is not frontmost.
+        // Our control panel may hold key focus without backgrounding the reader.
         if let targetBundleID, let frontmostBundleID, frontmostBundleID != targetBundleID {
-            return false
+            if frontmostBundleID != ourBundleID {
+                return false
+            }
         }
 
         // Prefer the frontmost layer-0 window id when available.

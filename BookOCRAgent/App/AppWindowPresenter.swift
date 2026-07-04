@@ -19,8 +19,7 @@ enum AppWindowPresenter {
         panel.isReleasedWhenClosed = false
         panel.hidesOnDeactivate = false
         panel.isFloatingPanel = true
-        // Non-activating: buttons work without stealing focus from the reader.
-        panel.becomesKeyOnlyIfNeeded = true
+        panel.becomesKeyOnlyIfNeeded = false
     }
 
     static func bringToFront(_ window: NSWindow) {
@@ -32,14 +31,19 @@ enum AppWindowPresenter {
     }
 
     /// Shows a chrome panel (control box, preview) above overlays and other apps.
-    static func showChromePanel(_ panel: NSPanel, position: NSPoint? = nil) {
+    static func showChromePanel(_ panel: NSPanel, position: NSPoint? = nil, takeFocus: Bool = false) {
         configureChromePanel(panel)
         if let position {
             var frame = panel.frame
             frame.origin = position
             panel.setFrame(frame, display: false)
         }
-        panel.orderFrontRegardless()
+        if takeFocus {
+            NSApp.activate(ignoringOtherApps: true)
+            panel.makeKeyAndOrderFront(nil)
+        } else {
+            panel.orderFrontRegardless()
+        }
     }
 
     /// Re-assert chrome panels above content overlays after overlays refresh.

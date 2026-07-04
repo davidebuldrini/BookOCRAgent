@@ -89,14 +89,14 @@ final class AppState: ObservableObject {
 
             guard hasScreenRecording else {
                 loopController.reportIdleError(
-                    "Permesso Registrazione schermo mancante. Usa il menu BookOCR."
+                    "Permesso Registrazione schermo mancante. Abilita i permessi nel pannello controlli."
                 )
                 return
             }
 
             guard hasAccessibility else {
                 loopController.reportIdleError(
-                    "Permesso Accessibilità mancante. Usa il menu BookOCR."
+                    "Permesso Accessibilità mancante. Abilita i permessi nel pannello controlli."
                 )
                 return
             }
@@ -109,7 +109,7 @@ final class AppState: ObservableObject {
                 loopController.start(profile: profileStore.profile)
             } catch WindowResolverError.permissionDenied {
                 loopController.reportIdleError(
-                    "Permesso Registrazione schermo mancante. Usa il menu BookOCR."
+                    "Permesso Registrazione schermo mancante. Abilita i permessi nel pannello controlli."
                 )
                 await refreshPermissionStatus()
             } catch {
@@ -131,14 +131,14 @@ final class AppState: ObservableObject {
 
             guard hasScreenRecording else {
                 loopController.reportIdleError(
-                    "Permesso Registrazione schermo mancante. Usa il menu BookOCR."
+                    "Permesso Registrazione schermo mancante. Abilita i permessi nel pannello controlli."
                 )
                 return
             }
 
             guard hasAccessibility else {
                 loopController.reportIdleError(
-                    "Permesso Accessibilità mancante. Usa il menu BookOCR."
+                    "Permesso Accessibilità mancante. Abilita i permessi nel pannello controlli."
                 )
                 return
             }
@@ -151,7 +151,7 @@ final class AppState: ObservableObject {
                 loopController.step(profile: profileStore.profile)
             } catch WindowResolverError.permissionDenied {
                 loopController.reportIdleError(
-                    "Permesso Registrazione schermo mancante. Usa il menu BookOCR."
+                    "Permesso Registrazione schermo mancante. Abilita i permessi nel pannello controlli."
                 )
                 await refreshPermissionStatus()
             } catch {
@@ -192,7 +192,7 @@ final class AppState: ObservableObject {
 
             guard hasScreenRecording else {
                 loopController.reportIdleError(
-                    "Permesso Registrazione schermo mancante. Usa il menu BookOCR."
+                    "Permesso Registrazione schermo mancante. Abilita i permessi nel pannello controlli."
                 )
                 return
             }
@@ -258,7 +258,7 @@ final class AppState: ObservableObject {
                 loopController.reportIdleMessage(message)
             } catch WindowResolverError.permissionDenied {
                 loopController.reportIdleError(
-                    "Permesso Registrazione schermo mancante. Usa il menu BookOCR."
+                    "Permesso Registrazione schermo mancante. Abilita i permessi nel pannello controlli."
                 )
                 await refreshPermissionStatus()
             } catch WindowResolverError.windowNotFound {

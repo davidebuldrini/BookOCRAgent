@@ -3,83 +3,74 @@ import SwiftUI
 
 struct OptionsView: View {
     @ObservedObject var profileStore: ProfileStore
-    var onClose: (() -> Void)?
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        Form {
-            Section("Voltapagina") {
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Voltapagina")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Picker("Tasto voltapagina", selection: pageTurnKeyBinding) {
                     ForEach(KeyBinding.presets, id: \.self) { binding in
                         Text(binding.displayName).tag(binding)
                     }
                 }
+                .labelsHidden()
+                .controlSize(.small)
             }
 
-            Section("Tempi") {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Tempi")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
                 HStack {
                     Text("Attesa prima di scansionare")
+                        .font(.caption)
                     Spacer()
                     TextField("", value: $profileStore.profile.scanDelaySeconds, format: .number)
-                        .frame(width: 60)
+                        .frame(width: 52)
                         .multilineTextAlignment(.trailing)
+                        .controlSize(.small)
                     Text("sec")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
 
                 HStack {
                     Text("Attesa post-voltapagina")
+                        .font(.caption)
                     Spacer()
                     TextField("", value: $profileStore.profile.pageTurnDelayMs, format: .number)
-                        .frame(width: 60)
+                        .frame(width: 52)
                         .multilineTextAlignment(.trailing)
+                        .controlSize(.small)
                     Text("ms")
-                }
-            }
-
-            Section("OCR") {
-                TextField("Lingue (es. it-IT, en-US)", text: languagesBinding)
-
-                VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        Text("Altezza minima testo")
-                        Spacer()
-                        Text(minimumTextHeightLabel)
-                            .foregroundStyle(.secondary)
-                            .monospacedDigit()
-                    }
-                    Slider(
-                        value: $profileStore.profile.minimumTextHeight,
-                        in: 0...1,
-                        step: 0.001
-                    )
-                    Text("Valori più bassi rilevano testo più piccolo (frasi corte, note). Può rallentare l'OCR.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
             }
 
-            Section("Output") {
-                HStack {
+            VStack(alignment: .leading, spacing: 4) {
+                Text("OCR")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                TextField("Lingue (es. it-IT, en-US)", text: languagesBinding)
+                    .controlSize(.small)
+            }
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("Output")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                HStack(alignment: .top, spacing: 8) {
                     Text(profileStore.profile.outputDirectory.path)
                         .lineLimit(2)
-                        .font(.caption)
+                        .font(.caption2)
                         .foregroundStyle(.secondary)
-                    Spacer()
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     Button("Scegli...") { chooseOutputDirectory() }
-                }
-            }
-        }
-        .formStyle(.grouped)
-        .frame(width: 420, height: 400)
-        .navigationTitle("Opzioni")
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button("Chiudi") {
-                    if let onClose {
-                        onClose()
-                    } else {
-                        dismiss()
-                    }
+                        .controlSize(.small)
                 }
             }
         }
@@ -102,10 +93,6 @@ struct OptionsView: View {
                     .filter { !$0.isEmpty }
             }
         )
-    }
-
-    private var minimumTextHeightLabel: String {
-        String(format: "%.3f", profileStore.profile.minimumTextHeight)
     }
 
     private func chooseOutputDirectory() {
