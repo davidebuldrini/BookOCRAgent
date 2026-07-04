@@ -19,7 +19,7 @@ struct ReaderProfile: Codable {
         targetWindowID: nil,
         targetWindowBundleID: nil,
         targetWindowTitle: nil,
-        regions: [],
+        regions: [.default],
         pageTurnKey: .rightArrow,
         scanDelaySeconds: 2.0,
         pageTurnDelayMs: 1000,
@@ -27,6 +27,17 @@ struct ReaderProfile: Codable {
         minimumTextHeight: defaultMinimumTextHeight,
         outputDirectoryPath: defaultOutputPath
     )
+
+    /// Ensures the profile has exactly one OCR region (default if empty, first by order if many).
+    static func normalizedRegions(_ regions: [OCRRegion]) -> [OCRRegion] {
+        if regions.isEmpty {
+            return [.default]
+        }
+        if let first = regions.sorted(by: { $0.order < $1.order }).first, regions.count > 1 {
+            return [first]
+        }
+        return regions
+    }
 
     private static var defaultOutputPath: String {
         let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first

@@ -33,10 +33,6 @@ final class PageLoopController: ObservableObject {
 
     func start(profile: ReaderProfile) {
         guard !isRunning else { return }
-        guard !profile.regions.isEmpty else {
-            state = .error("Aggiungi almeno una regione OCR.")
-            return
-        }
 
         isRunning = true
         if textStore == nil {
@@ -50,10 +46,6 @@ final class PageLoopController: ObservableObject {
 
     func step(profile: ReaderProfile) {
         guard !isRunning else { return }
-        guard !profile.regions.isEmpty else {
-            state = .error("Aggiungi almeno una regione OCR.")
-            return
-        }
 
         isRunning = true
         if textStore == nil {

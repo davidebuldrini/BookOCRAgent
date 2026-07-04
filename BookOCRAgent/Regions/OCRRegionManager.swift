@@ -4,7 +4,6 @@ import Foundation
 
 @MainActor
 final class OCRRegionManager: ObservableObject {
-    @Published private(set) var isSelecting = false
     @Published private(set) var overlayVisible = true
     @Published private(set) var isVisionDebugVisible = false
     @Published private(set) var hasVisionDebugCache = false
@@ -12,7 +11,6 @@ final class OCRRegionManager: ObservableObject {
     private var overlayController: RegionOverlayController?
     private var overlayShowID = UUID()
     private var lastOverlayWindowFrame: CGRect?
-    private var lastOverlayMode: OverlayMode?
     private let scanFlash = ScanFlashController()
     private let visionDebugOverlay = VisionDebugOverlayController()
     private let visionDebugPreview = VisionDebugPreviewPanelController()
@@ -37,7 +35,6 @@ final class OCRRegionManager: ObservableObject {
 
     private var shouldShowRegionOverlays: Bool {
         selectionsVisible
-            || isSelecting
             || (overlayController?.isDragging == true)
     }
 
@@ -67,7 +64,6 @@ final class OCRRegionManager: ObservableObject {
         let overRegion = mouseHitsRegion(mouseScreenPoint)
         let wantVisible = overControlPanel
             || overRegion
-            || isSelecting
             || (overlayController?.isDragging == true)
 
         if wantVisible {
@@ -81,18 +77,6 @@ final class OCRRegionManager: ObservableObject {
         }
 
         scheduleHideSelections()
-    }
-
-    func beginSelection(for windowFrame: CGRect) {
-        isSelecting = true
-        selectionsVisible = true
-        showOverlay(windowFrame: windowFrame, mode: .select, onSelection: { [weak self] rect in
-            guard let self, let profileStore = self.profileStore else { return }
-            profileStore.addRegion(rect)
-            self.isSelecting = false
-            self.restartFocusMonitorIfNeeded()
-            self.refreshOverlays()
-        })
     }
 
     func refreshOverlays() {
@@ -116,7 +100,6 @@ final class OCRRegionManager: ObservableObject {
 
     func hideOverlays() {
         overlayVisible = false
-        isSelecting = false
         selectionsVisible = false
         focusMonitor.stop()
         hideOverlay()
@@ -176,7 +159,6 @@ final class OCRRegionManager: ObservableObject {
             let mouse = NSEvent.mouseLocation
             if overControlPanel
                 || mouseHitsRegion(mouse)
-                || isSelecting
                 || overlayController?.isDragging == true {
                 return
             }
@@ -255,22 +237,10 @@ final class OCRRegionManager: ObservableObject {
     }
 
     private func showOverlayForTargetWindow(windowID: UInt32, profileStore: ProfileStore) {
-        let mode: OverlayMode = isSelecting ? .select : .edit
-
-        if mode == .edit && profileStore.profile.regions.isEmpty {
+        if profileStore.profile.regions.isEmpty {
             hideOverlay()
             return
         }
-
-        let onSelection: ((CGRect) -> Void)? = isSelecting
-            ? { [weak self] rect in
-                guard let self, let profileStore = self.profileStore else { return }
-                profileStore.addRegion(rect)
-                self.isSelecting = false
-                self.restartFocusMonitorIfNeeded()
-                self.refreshOverlays()
-            }
-            : nil
 
         let showID = UUID()
         overlayShowID = showID
@@ -300,9 +270,7 @@ final class OCRRegionManager: ObservableObject {
 
                 showOverlay(
                     windowFrame: window.frame,
-                    mode: mode,
                     regions: profileStore.profile.sortedRegions,
-                    onSelection: onSelection,
                     showID: showID
                 )
             } catch {
@@ -314,16 +282,12 @@ final class OCRRegionManager: ObservableObject {
 
     private func showOverlay(
         windowFrame: CGRect,
-        mode: OverlayMode,
         regions: [OCRRegion] = [],
-        onSelection: ((CGRect) -> Void)?,
         showID: UUID? = nil
     ) {
         if let showID, overlayShowID != showID { return }
 
-        if mode == .edit,
-           lastOverlayMode == .edit,
-           let overlayController,
+        if let overlayController,
            overlayController.window?.isVisible == true {
             if lastOverlayWindowFrame != windowFrame {
                 overlayController.setFrame(windowFrame)
@@ -346,15 +310,12 @@ final class OCRRegionManager: ObservableObject {
         let controller = RegionOverlayController(
             windowFrame: windowFrame,
             regions: regions,
-            mode: mode,
-            onSelection: onSelection,
             onRegionUpdate: { [weak self] id, rect in
                 self?.profileStore?.updateRegion(id: id, rect: rect)
             }
         )
         overlayController = controller
         lastOverlayWindowFrame = windowFrame
-        lastOverlayMode = mode
         controller.show(below: AppDelegate.shared?.controlPanelWindow)
         raiseChromeUI()
     }
@@ -364,6 +325,5 @@ final class OCRRegionManager: ObservableObject {
         overlayController?.close()
         overlayController = nil
         lastOverlayWindowFrame = nil
-        lastOverlayMode = nil
     }
 }

@@ -6,6 +6,13 @@ struct OCRRegion: Identifiable, Codable, Equatable {
     var order: Int
     var normalizedRect: CodableRect
 
+    /// Default selection covering most of the source window.
+    static let defaultRect = CGRect(x: 0.05, y: 0.05, width: 0.9, height: 0.9)
+
+    static var `default`: OCRRegion {
+        OCRRegion(order: 1, normalizedRect: defaultRect)
+    }
+
     init(id: UUID = UUID(), order: Int, normalizedRect: CGRect) {
         self.id = id
         self.order = order

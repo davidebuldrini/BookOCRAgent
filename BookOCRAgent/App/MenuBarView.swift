@@ -12,41 +12,26 @@ struct MenuBarView: View {
                     .disabled(true)
             }
 
-            Button("Add") {
-                appState.addRegion()
-            }
-            .disabled(appState.loopController.isRunning)
-
-            if !appState.profileStore.profile.regions.isEmpty {
-                Text("Regioni: \(regionSummary)")
+            if !appState.loopController.isRunning && !appState.isSourceWindowFrontmost {
+                Text("Porta in primo piano il lettore per avviare")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                     .disabled(true)
-
-                if !appState.loopController.isRunning && !appState.isSourceWindowFrontmost {
-                    Text("Porta in primo piano il lettore per avviare")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .disabled(true)
-                }
-
-                Button("Test OCR") {
-                    appState.testOCR()
-                }
-                .disabled(!appState.canTestOCR)
-
-                Button(
-                    appState.regionManager.isVisionDebugVisible
-                        ? "Nascondi box Vision"
-                        : "Mostra box Vision"
-                ) {
-                    appState.toggleVisionDebugBoxes()
-                }
-                .disabled(!appState.canToggleVisionBoxes)
-
-                Button("Rimuovi ultima regione") {
-                    appState.removeLastRegion()
-                }
-                .disabled(appState.loopController.isRunning)
             }
+
+            Button("Test OCR") {
+                appState.testOCR()
+            }
+            .disabled(!appState.canTestOCR)
+
+            Button(
+                appState.regionManager.isVisionDebugVisible
+                    ? "Nascondi box Vision"
+                    : "Mostra box Vision"
+            ) {
+                appState.toggleVisionDebugBoxes()
+            }
+            .disabled(!appState.canToggleVisionBoxes)
 
             Divider()
 
@@ -111,11 +96,5 @@ struct MenuBarView: View {
                 NSApplication.shared.terminate(nil)
             }
         }
-    }
-
-    private var regionSummary: String {
-        appState.profileStore.profile.sortedRegions
-            .map { "\($0.order)" }
-            .joined(separator: ", ")
     }
 }

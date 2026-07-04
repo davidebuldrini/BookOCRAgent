@@ -1,11 +1,5 @@
 import AppKit
 
-enum OverlayMode {
-    case display
-    case select
-    case edit
-}
-
 @MainActor
 final class RegionOverlayController: NSWindowController {
     private let overlayView: RegionOverlayView
@@ -13,8 +7,6 @@ final class RegionOverlayController: NSWindowController {
     init(
         windowFrame: CGRect,
         regions: [OCRRegion],
-        mode: OverlayMode,
-        onSelection: ((CGRect) -> Void)? = nil,
         onRegionUpdate: ((UUID, CGRect) -> Void)? = nil
     ) {
         let panel = RegionOverlayPanel(
@@ -26,25 +18,15 @@ final class RegionOverlayController: NSWindowController {
 
         overlayView = RegionOverlayView(
             regions: regions,
-            mode: mode,
-            onSelection: onSelection,
             onRegionUpdate: onRegionUpdate
         )
 
         panel.contentView = overlayView
         panel.isOpaque = false
-        switch mode {
-        case .select:
-            panel.backgroundColor = NSColor.black.withAlphaComponent(0.15)
-        case .edit:
-            panel.backgroundColor = NSColor.black.withAlphaComponent(0.08)
-        case .display:
-            panel.backgroundColor = .clear
-        }
+        panel.backgroundColor = NSColor.black.withAlphaComponent(0.08)
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.hidesOnDeactivate = false
-        // Edit/select need mouse events; display-only is unused for regions now.
         panel.ignoresMouseEvents = false
 
         super.init(window: panel)
@@ -90,7 +72,6 @@ final class RegionOverlayView: NSView {
     }
 
     private enum DragOperation {
-        case draw(start: NSPoint, current: NSPoint)
         case move(id: UUID, originalRect: CGRect, start: NSPoint)
         case resize(id: UUID, originalRect: CGRect, handle: ResizeHandle, start: NSPoint)
     }
@@ -100,20 +81,14 @@ final class RegionOverlayView: NSView {
     private static let handleDrawSize: CGFloat = 8
 
     private var regions: [OCRRegion]
-    private let mode: OverlayMode
-    private let onSelection: ((CGRect) -> Void)?
     private let onRegionUpdate: ((UUID, CGRect) -> Void)?
     private var drag: DragOperation?
 
     init(
         regions: [OCRRegion],
-        mode: OverlayMode,
-        onSelection: ((CGRect) -> Void)?,
         onRegionUpdate: ((UUID, CGRect) -> Void)?
     ) {
         self.regions = regions
-        self.mode = mode
-        self.onSelection = onSelection
         self.onRegionUpdate = onRegionUpdate
         super.init(frame: .zero)
     }
@@ -123,7 +98,7 @@ final class RegionOverlayView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
 
-    override var acceptsFirstResponder: Bool { mode != .display }
+    override var acceptsFirstResponder: Bool { true }
 
     var isDragging: Bool { drag != nil }
 
@@ -137,35 +112,22 @@ final class RegionOverlayView: NSView {
     override func hitTest(_ point: NSPoint) -> NSView? {
         let local = convert(point, from: superview)
 
-        switch mode {
-        case .display:
-            return nil
-        case .select:
-            return bounds.contains(local) ? self : nil
-        case .edit:
-            for region in regions.reversed() {
-                let rect = pixelRect(from: region.rect)
-                    .insetBy(dx: -Self.handleHitRadius, dy: -Self.handleHitRadius)
-                if rect.contains(local) {
-                    return self
-                }
+        for region in regions.reversed() {
+            let rect = pixelRect(from: region.rect)
+                .insetBy(dx: -Self.handleHitRadius, dy: -Self.handleHitRadius)
+            if rect.contains(local) {
+                return self
             }
-            return nil
         }
+        return nil
     }
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)
 
         for region in regions {
-            drawRegion(region.rect, order: region.order, color: .systemBlue, showBadge: mode == .edit)
-            if mode == .edit {
-                drawHandles(for: pixelRect(from: region.rect), color: .systemBlue)
-            }
-        }
-
-        if case .draw(let start, let current) = drag {
-            drawRegion(normalizedRect(from: start, to: current), order: nil, color: .systemGreen, showBadge: false)
+            drawRegion(region.rect, order: region.order, color: .systemBlue, showBadge: true)
+            drawHandles(for: pixelRect(from: region.rect), color: .systemBlue)
         }
     }
 
@@ -223,21 +185,14 @@ final class RegionOverlayView: NSView {
     override func mouseDown(with event: NSEvent) {
         let point = convert(event.locationInWindow, from: nil)
 
-        switch mode {
-        case .display:
-            return
-        case .select:
-            drag = .draw(start: point, current: point)
-        case .edit:
-            if let hit = handleHit(at: point) {
-                drag = .resize(id: hit.id, originalRect: hit.rect, handle: hit.handle, start: point)
-            } else if let region = regions.reversed().first(where: {
-                pixelRect(from: $0.rect).contains(point)
-            }) {
-                drag = .move(id: region.id, originalRect: region.rect, start: point)
-            } else {
-                drag = nil
-            }
+        if let hit = handleHit(at: point) {
+            drag = .resize(id: hit.id, originalRect: hit.rect, handle: hit.handle, start: point)
+        } else if let region = regions.reversed().first(where: {
+            pixelRect(from: $0.rect).contains(point)
+        }) {
+            drag = .move(id: region.id, originalRect: region.rect, start: point)
+        } else {
+            drag = nil
         }
         needsDisplay = true
     }
@@ -246,8 +201,6 @@ final class RegionOverlayView: NSView {
         let point = convert(event.locationInWindow, from: nil)
 
         switch drag {
-        case .draw(let start, _):
-            drag = .draw(start: start, current: point)
         case .move(let id, let originalRect, let start):
             apply(rect: movedRect(original: originalRect, from: start, to: point), to: id)
         case .resize(let id, let originalRect, let handle, let start):
@@ -262,11 +215,6 @@ final class RegionOverlayView: NSView {
         let point = convert(event.locationInWindow, from: nil)
 
         switch drag {
-        case .draw(let start, _):
-            let rect = normalizedRect(from: start, to: point)
-            if rect.width > Self.minNormalizedSize, rect.height > Self.minNormalizedSize {
-                onSelection?(rect)
-            }
         case .move(let id, let originalRect, let start):
             let rect = movedRect(original: originalRect, from: start, to: point)
             apply(rect: rect, to: id)
@@ -376,20 +324,6 @@ final class RegionOverlayView: NSView {
             y: normalizedRect.origin.y * bounds.height,
             width: normalizedRect.width * bounds.width,
             height: normalizedRect.height * bounds.height
-        )
-    }
-
-    private func normalizedRect(from start: NSPoint, to end: NSPoint) -> CGRect {
-        let minX = min(start.x, end.x) / bounds.width
-        let maxX = max(start.x, end.x) / bounds.width
-        let minY = min(start.y, end.y) / bounds.height
-        let maxY = max(start.y, end.y) / bounds.height
-
-        return CGRect(
-            x: minX,
-            y: minY,
-            width: maxX - minX,
-            height: maxY - minY
         )
     }
 }

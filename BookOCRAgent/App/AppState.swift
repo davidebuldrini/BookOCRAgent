@@ -46,8 +46,7 @@ final class AppState: ObservableObject {
     }
 
     var canTestOCR: Bool {
-        !profileStore.profile.regions.isEmpty
-            && !loopController.isRunning
+        !loopController.isRunning
             && isSourceWindowFrontmost
             && hasScreenRecording
     }
@@ -59,8 +58,7 @@ final class AppState: ObservableObject {
     }
 
     private var canBeginScan: Bool {
-        !profileStore.profile.regions.isEmpty
-            && !loopController.isRunning
+        !loopController.isRunning
             && isSourceWindowFrontmost
             && hasScreenRecording
             && hasAccessibility
@@ -83,43 +81,7 @@ final class AppState: ObservableObject {
         Task { await refreshPermissionStatus() }
     }
 
-    func addRegion() {
-        Task {
-            await refreshPermissionStatus()
-            guard hasScreenRecording else {
-                loopController.reportIdleError(
-                    "Permesso Registrazione schermo mancante. Usa il menu BookOCR."
-                )
-                return
-            }
-
-            do {
-                let resolver = WindowResolver()
-                let window = try await resolver.resolveFrontmost()
-                WindowResolver.apply(window: window, to: &profileStore.profile)
-                regionManager.restartFocusMonitorIfNeeded()
-                regionManager.beginSelection(for: window.frame)
-            } catch WindowResolverError.permissionDenied {
-                loopController.reportIdleError(
-                    "Permesso Registrazione schermo mancante. Usa il menu BookOCR."
-                )
-                await refreshPermissionStatus()
-            } catch WindowResolverError.noFrontmostWindow {
-                loopController.reportIdleError(
-                    "Nessuna finestra attiva trovata. Porta in primo piano l'app lettore."
-                )
-            } catch {
-                loopController.reportIdleError(error.localizedDescription)
-            }
-        }
-    }
-
     func start() {
-        guard !profileStore.profile.regions.isEmpty else {
-            loopController.reportIdleError("Aggiungi almeno una regione OCR.")
-            return
-        }
-
         guard !loopController.isRunning else { return }
 
         Task {
@@ -162,11 +124,6 @@ final class AppState: ObservableObject {
     }
 
     func step() {
-        guard !profileStore.profile.regions.isEmpty else {
-            loopController.reportIdleError("Aggiungi almeno una regione OCR.")
-            return
-        }
-
         guard !loopController.isRunning else { return }
 
         Task {
@@ -203,13 +160,6 @@ final class AppState: ObservableObject {
         }
     }
 
-    func removeLastRegion() {
-        profileStore.removeLastRegion()
-        regionManager.hideVisionDebugBoxes(clearCache: true)
-        regionManager.restartFocusMonitorIfNeeded()
-        regionManager.refreshOverlays()
-    }
-
     func testOCR() {
         runVisionDebugScan()
     }
@@ -235,11 +185,6 @@ final class AppState: ObservableObject {
     }
 
     private func runVisionDebugScan() {
-        guard !profileStore.profile.regions.isEmpty else {
-            loopController.reportIdleError("Aggiungi almeno una regione OCR.")
-            return
-        }
-
         guard !loopController.isRunning else { return }
 
         Task {
