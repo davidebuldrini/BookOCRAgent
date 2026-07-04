@@ -44,7 +44,8 @@ final class RegionOverlayController: NSWindowController {
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.hidesOnDeactivate = false
-        panel.ignoresMouseEvents = mode == .display
+        // Edit/select need mouse events; display-only is unused for regions now.
+        panel.ignoresMouseEvents = false
 
         super.init(window: panel)
     }
@@ -54,8 +55,26 @@ final class RegionOverlayController: NSWindowController {
         fatalError("init(coder:) has not been implemented")
     }
 
-    func show() {
-        window?.orderFrontRegardless()
+    func show(below chrome: NSWindow? = nil) {
+        guard let window else { return }
+        // Always stay under the control panel so toolbar buttons remain clickable.
+        if let chrome, chrome.isVisible {
+            window.order(.below, relativeTo: chrome.windowNumber)
+        } else {
+            window.orderFrontRegardless()
+        }
+    }
+
+    var isDragging: Bool { overlayView.isDragging }
+
+    func updateRegions(_ regions: [OCRRegion]) {
+        guard !overlayView.isDragging else { return }
+        overlayView.updateRegions(regions)
+    }
+
+    func setFrame(_ frame: CGRect) {
+        guard !overlayView.isDragging else { return }
+        window?.setFrame(frame, display: true)
     }
 }
 
@@ -105,6 +124,35 @@ final class RegionOverlayView: NSView {
     }
 
     override var acceptsFirstResponder: Bool { mode != .display }
+
+    var isDragging: Bool { drag != nil }
+
+    func updateRegions(_ regions: [OCRRegion]) {
+        guard drag == nil else { return }
+        self.regions = regions
+        needsDisplay = true
+    }
+
+    /// Pass clicks through empty areas so the reader stays usable; only regions capture drags.
+    override func hitTest(_ point: NSPoint) -> NSView? {
+        let local = convert(point, from: superview)
+
+        switch mode {
+        case .display:
+            return nil
+        case .select:
+            return bounds.contains(local) ? self : nil
+        case .edit:
+            for region in regions.reversed() {
+                let rect = pixelRect(from: region.rect)
+                    .insetBy(dx: -Self.handleHitRadius, dy: -Self.handleHitRadius)
+                if rect.contains(local) {
+                    return self
+                }
+            }
+            return nil
+        }
+    }
 
     override func draw(_ dirtyRect: NSRect) {
         super.draw(dirtyRect)

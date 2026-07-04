@@ -9,8 +9,11 @@ struct ReaderProfile: Codable {
     var scanDelaySeconds: Double
     var pageTurnDelayMs: Int
     var ocrLanguages: [String]
-    var ocrSensitivity: Double
+    /// Fraction of image height (Vision `minimumTextHeight`), range 0...1.
+    var minimumTextHeight: Double
     var outputDirectoryPath: String
+
+    static let defaultMinimumTextHeight: Double = 0.03125
 
     static let `default` = ReaderProfile(
         targetWindowID: nil,
@@ -21,7 +24,7 @@ struct ReaderProfile: Codable {
         scanDelaySeconds: 2.0,
         pageTurnDelayMs: 1000,
         ocrLanguages: ["it-IT", "en-US"],
-        ocrSensitivity: 0.5,
+        minimumTextHeight: defaultMinimumTextHeight,
         outputDirectoryPath: defaultOutputPath
     )
 
@@ -40,7 +43,10 @@ struct ReaderProfile: Codable {
     }
 
     var ocrConfiguration: OCRConfiguration {
-        OCRConfiguration(languages: ocrLanguages, sensitivity: ocrSensitivity)
+        OCRConfiguration(
+            languages: ocrLanguages,
+            minimumTextHeight: Float(minimumTextHeight)
+        )
     }
 
     enum CodingKeys: String, CodingKey {
@@ -52,6 +58,7 @@ struct ReaderProfile: Codable {
         case scanDelaySeconds
         case pageTurnDelayMs
         case ocrLanguages
+        case minimumTextHeight
         case ocrSensitivity
         case outputDirectoryPath
     }
@@ -65,7 +72,7 @@ struct ReaderProfile: Codable {
         scanDelaySeconds: Double,
         pageTurnDelayMs: Int,
         ocrLanguages: [String],
-        ocrSensitivity: Double,
+        minimumTextHeight: Double,
         outputDirectoryPath: String
     ) {
         self.targetWindowID = targetWindowID
@@ -76,7 +83,7 @@ struct ReaderProfile: Codable {
         self.scanDelaySeconds = scanDelaySeconds
         self.pageTurnDelayMs = pageTurnDelayMs
         self.ocrLanguages = ocrLanguages
-        self.ocrSensitivity = ocrSensitivity
+        self.minimumTextHeight = Self.clampedMinimumTextHeight(minimumTextHeight)
         self.outputDirectoryPath = outputDirectoryPath
     }
 
@@ -90,8 +97,49 @@ struct ReaderProfile: Codable {
         scanDelaySeconds = try container.decode(Double.self, forKey: .scanDelaySeconds)
         pageTurnDelayMs = try container.decode(Int.self, forKey: .pageTurnDelayMs)
         ocrLanguages = try container.decode([String].self, forKey: .ocrLanguages)
-        ocrSensitivity = try container.decodeIfPresent(Double.self, forKey: .ocrSensitivity) ?? 0.5
         outputDirectoryPath = try container.decode(String.self, forKey: .outputDirectoryPath)
+
+        if let height = try container.decodeIfPresent(Double.self, forKey: .minimumTextHeight) {
+            minimumTextHeight = Self.clampedMinimumTextHeight(height)
+        } else if let sensitivity = try container.decodeIfPresent(Double.self, forKey: .ocrSensitivity) {
+            minimumTextHeight = Self.minimumTextHeight(fromLegacySensitivity: sensitivity)
+        } else {
+            minimumTextHeight = Self.defaultMinimumTextHeight
+        }
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encodeIfPresent(targetWindowID, forKey: .targetWindowID)
+        try container.encodeIfPresent(targetWindowBundleID, forKey: .targetWindowBundleID)
+        try container.encodeIfPresent(targetWindowTitle, forKey: .targetWindowTitle)
+        try container.encode(regions, forKey: .regions)
+        try container.encode(pageTurnKey, forKey: .pageTurnKey)
+        try container.encode(scanDelaySeconds, forKey: .scanDelaySeconds)
+        try container.encode(pageTurnDelayMs, forKey: .pageTurnDelayMs)
+        try container.encode(ocrLanguages, forKey: .ocrLanguages)
+        try container.encode(minimumTextHeight, forKey: .minimumTextHeight)
+        try container.encode(outputDirectoryPath, forKey: .outputDirectoryPath)
+    }
+
+    static func clampedMinimumTextHeight(_ value: Double) -> Double {
+        min(max(value, 0), 1)
+    }
+
+    /// Maps legacy `ocrSensitivity` (0...1) to `minimumTextHeight`.
+    private static func minimumTextHeight(fromLegacySensitivity sensitivity: Double) -> Double {
+        let clamped = min(max(sensitivity, 0), 1)
+        let low = 0.05
+        let standard = defaultMinimumTextHeight
+        let high = 0.005
+
+        if clamped <= 0.5 {
+            let t = clamped / 0.5
+            return low + t * (standard - low)
+        }
+
+        let t = (clamped - 0.5) / 0.5
+        return standard + t * (high - standard)
     }
 }
 

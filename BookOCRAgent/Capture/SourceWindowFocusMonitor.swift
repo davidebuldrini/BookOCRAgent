@@ -6,6 +6,9 @@ import Foundation
 final class SourceWindowFocusMonitor: ObservableObject {
     @Published private(set) var isSourceWindowFrontmost = false
 
+    /// Called after every focus check (poll / workspace notification).
+    var onCheck: (() -> Void)?
+
     private var targetWindowID: UInt32?
     private var targetBundleID: String?
     private var workspaceObservers: [NSObjectProtocol] = []
@@ -34,6 +37,7 @@ final class SourceWindowFocusMonitor: ObservableObject {
         isSourceWindowFrontmost = false
         removeWorkspaceObservers()
         stopPolling()
+        onCheck?()
     }
 
     func checkNow() {
@@ -41,6 +45,7 @@ final class SourceWindowFocusMonitor: ObservableObject {
             if isSourceWindowFrontmost {
                 isSourceWindowFrontmost = false
             }
+            onCheck?()
             return
         }
 
@@ -48,18 +53,29 @@ final class SourceWindowFocusMonitor: ObservableObject {
         if isSourceWindowFrontmost != isFrontmost {
             isSourceWindowFrontmost = isFrontmost
         }
+        onCheck?()
     }
 
     private func isTargetFrontmost(windowID: UInt32) -> Bool {
-        if let targetBundleID,
-           let frontmostBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier {
-            guard frontmostBundleID == targetBundleID else {
-                return false
-            }
+        let frontmostBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+
+        // Another app is active: source is not frontmost.
+        if let targetBundleID, let frontmostBundleID, frontmostBundleID != targetBundleID {
+            return false
+        }
+
+        // Prefer the frontmost layer-0 window id when available.
+        let frontmostIDs = WindowResolver.frontmostWindowIDs()
+        if frontmostIDs.first == windowID {
+            return true
+        }
+
+        // Same app active and target window still on screen (e.g. multi-window reader).
+        if let targetBundleID, frontmostBundleID == targetBundleID {
             return WindowResolver.onScreenWindowIDs().contains(windowID)
         }
 
-        return WindowResolver.frontmostWindowIDs().first == windowID
+        return false
     }
 
     private func registerWorkspaceObservers() {

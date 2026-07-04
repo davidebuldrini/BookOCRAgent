@@ -34,6 +34,31 @@ final class AppState: ObservableObject {
     }
 
     var canStart: Bool {
+        canBeginScan
+    }
+
+    var canStep: Bool {
+        canBeginScan
+    }
+
+    var canStop: Bool {
+        loopController.isRunning || loopController.hasOpenSession
+    }
+
+    var canTestOCR: Bool {
+        !profileStore.profile.regions.isEmpty
+            && !loopController.isRunning
+            && isSourceWindowFrontmost
+            && hasScreenRecording
+    }
+
+    var canToggleVisionBoxes: Bool {
+        guard !loopController.isRunning else { return false }
+        if regionManager.isVisionDebugVisible { return true }
+        return regionManager.hasVisionDebugCache && isSourceWindowFrontmost
+    }
+
+    private var canBeginScan: Bool {
         !profileStore.profile.regions.isEmpty
             && !loopController.isRunning
             && isSourceWindowFrontmost
@@ -109,7 +134,7 @@ final class AppState: ObservableObject {
 
             guard hasAccessibility else {
                 loopController.reportIdleError(
-                    "Permesso Accessibilit� mancante. Usa il menu BookOCR."
+                    "Permesso Accessibilità mancante. Usa il menu BookOCR."
                 )
                 return
             }
@@ -118,9 +143,6 @@ final class AppState: ObservableObject {
                 let resolver = WindowResolver()
                 let window = try await resolver.resolveFrontmost()
                 WindowResolver.apply(window: window, to: &profileStore.profile)
-                if regionManager.isEditing {
-                    regionManager.toggleEditing()
-                }
                 regionManager.refreshOverlays()
                 loopController.start(profile: profileStore.profile)
             } catch WindowResolverError.permissionDenied {
@@ -139,25 +161,77 @@ final class AppState: ObservableObject {
         regionManager.refreshOverlays()
     }
 
-    func toggleEditRegions() {
-        regionManager.toggleEditing()
+    func step() {
+        guard !profileStore.profile.regions.isEmpty else {
+            loopController.reportIdleError("Aggiungi almeno una regione OCR.")
+            return
+        }
+
+        guard !loopController.isRunning else { return }
+
+        Task {
+            await refreshPermissionStatus()
+
+            guard hasScreenRecording else {
+                loopController.reportIdleError(
+                    "Permesso Registrazione schermo mancante. Usa il menu BookOCR."
+                )
+                return
+            }
+
+            guard hasAccessibility else {
+                loopController.reportIdleError(
+                    "Permesso Accessibilità mancante. Usa il menu BookOCR."
+                )
+                return
+            }
+
+            do {
+                let resolver = WindowResolver()
+                let window = try await resolver.resolveFrontmost()
+                WindowResolver.apply(window: window, to: &profileStore.profile)
+                regionManager.refreshOverlays()
+                loopController.step(profile: profileStore.profile)
+            } catch WindowResolverError.permissionDenied {
+                loopController.reportIdleError(
+                    "Permesso Registrazione schermo mancante. Usa il menu BookOCR."
+                )
+                await refreshPermissionStatus()
+            } catch {
+                loopController.reportIdleError(error.localizedDescription)
+            }
+        }
     }
 
     func removeLastRegion() {
         profileStore.removeLastRegion()
-        regionManager.hideVisionDebugBoxes()
+        regionManager.hideVisionDebugBoxes(clearCache: true)
         regionManager.restartFocusMonitorIfNeeded()
         regionManager.refreshOverlays()
     }
 
-    func toggleVisionDebug() {
+    func testOCR() {
+        runVisionDebugScan()
+    }
+
+    func toggleVisionDebugBoxes() {
         if regionManager.isVisionDebugVisible {
-            regionManager.hideVisionDebugBoxes()
+            regionManager.hideVisionDebugBoxes(clearCache: false)
             loopController.reportIdleMessage("Box Vision nascosti.")
             return
         }
 
-        runVisionDebugScan()
+        guard regionManager.hasVisionDebugCache else { return }
+
+        guard isSourceWindowFrontmost else {
+            loopController.reportIdleError(
+                "Porta in primo piano il lettore per mostrare i box."
+            )
+            return
+        }
+
+        regionManager.showVisionDebugBoxes()
+        loopController.reportIdleMessage("Box Vision mostrati.")
     }
 
     private func runVisionDebugScan() {
@@ -224,6 +298,7 @@ final class AppState: ObservableObject {
                 }
 
                 if debugItems.isEmpty {
+                    regionManager.hideVisionDebugBoxes(clearCache: true)
                     loopController.reportIdleError("Nessun testo riconosciuto nelle regioni.")
                     return
                 }
@@ -233,7 +308,7 @@ final class AppState: ObservableObject {
                 var message = "Test OCR: \(debugItems.count) box Vision su \(sortedRegions.count) regioni"
                 if let firstLine {
                     let preview = firstLine.prefix(60)
-                    message += " � \"\(preview)\(firstLine.count > 60 ? "�" : "")\""
+                    message += " — \"\(preview)\(firstLine.count > 60 ? "…" : "")\""
                 }
                 loopController.reportIdleMessage(message)
             } catch WindowResolverError.permissionDenied {

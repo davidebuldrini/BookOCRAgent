@@ -89,6 +89,7 @@ final class VisionDebugOverlayController {
         stopMouseMonitoring()
         cancellable?.cancel()
         cancellable = nil
+        panel?.orderOut(nil)
         panel?.close()
         panel = nil
         debugView = nil

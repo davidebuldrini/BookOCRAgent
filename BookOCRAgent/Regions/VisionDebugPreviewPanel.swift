@@ -45,22 +45,26 @@ final class VisionDebugPreviewPanelController: NSObject, NSWindowDelegate {
         )
         panel.title = "Preview OCR"
         panel.isFloatingPanel = true
-        panel.level = .floating
-        panel.collectionBehavior = [.moveToActiveSpace, .fullScreenAuxiliary]
-        panel.hidesOnDeactivate = false
         panel.isReleasedWhenClosed = false
         panel.delegate = self
         panel.minSize = NSSize(width: 260, height: 200)
 
         let rootView = VisionDebugPreviewView(session: session)
         panel.contentView = NSHostingView(rootView: rootView)
+        AppWindowPresenter.configureChromePanel(panel)
         panel.orderFrontRegardless()
         self.panel = panel
+    }
+
+    func raise() {
+        guard let panel else { return }
+        AppWindowPresenter.raiseChromePanels([panel])
     }
 
     func close(notify: Bool = true) {
         let shouldNotify = notify && panel != nil
         panel?.delegate = nil
+        panel?.orderOut(nil)
         panel?.close()
         panel = nil
         session = nil

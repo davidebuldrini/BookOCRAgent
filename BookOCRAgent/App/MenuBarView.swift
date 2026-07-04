@@ -28,29 +28,19 @@ struct MenuBarView: View {
                         .disabled(true)
                 }
 
-                Button(
-                    appState.regionManager.isEditing
-                        ? "Fine modifica regioni"
-                        : "Modifica regioni"
-                ) {
-                    appState.toggleEditRegions()
+                Button("Test OCR") {
+                    appState.testOCR()
                 }
-                .disabled(
-                    appState.loopController.isRunning || !appState.isSourceWindowFrontmost
-                )
+                .disabled(!appState.canTestOCR)
 
                 Button(
                     appState.regionManager.isVisionDebugVisible
                         ? "Nascondi box Vision"
-                        : "Test OCR"
+                        : "Mostra box Vision"
                 ) {
-                    appState.toggleVisionDebug()
+                    appState.toggleVisionDebugBoxes()
                 }
-                .disabled(
-                    appState.loopController.isRunning
-                        || (!appState.regionManager.isVisionDebugVisible
-                            && !appState.isSourceWindowFrontmost)
-                )
+                .disabled(!appState.canToggleVisionBoxes)
 
                 Button("Rimuovi ultima regione") {
                     appState.removeLastRegion()
@@ -68,7 +58,18 @@ struct MenuBarView: View {
             Button("Stop") {
                 appState.stop()
             }
-            .disabled(!appState.loopController.isRunning)
+            .disabled(!appState.canStop)
+
+            Button("Step") {
+                appState.step()
+            }
+            .disabled(!appState.canStep)
+
+            Divider()
+
+            Button("Mostra controlli") {
+                AppDelegate.shared?.showControlPanel(appState: appState, activate: true)
+            }
 
             Divider()
 

@@ -32,6 +32,8 @@
 		E92414F15182464E329D664A /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 355E8ED1C2E89C25E9F75A73 /* AppState.swift */; };
 		F40CCB45F04DA9D7ED5927DE /* WindowResolver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03EEC50D04C950E0CEA6624C /* WindowResolver.swift */; };
 		F4AC75E92913820F39E13F2C /* AppWindowPresenter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7872058F1CA9C3AC2F2C3777 /* AppWindowPresenter.swift */; };
+		C1A2B3D4E5F60718293A4B5C /* ControlPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F60718293A4B5C /* ControlPanelView.swift */; };
+		D2E3F4A5B6C708193A4B5C6D /* ControlPanelPositionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2C3D4E5F60718293A4B5C6D /* ControlPanelPositionStore.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -48,6 +50,8 @@
 		6FA95157A3559FC83C42C338 /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
 		7519ED3F7BC6E9F5DFE1BC95 /* EndDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EndDetector.swift; sourceTree = "<group>"; };
 		7872058F1CA9C3AC2F2C3777 /* AppWindowPresenter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppWindowPresenter.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F60718293A4B5C /* ControlPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlPanelView.swift; sourceTree = "<group>"; };
+		B2C3D4E5F60718293A4B5C6D /* ControlPanelPositionStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlPanelPositionStore.swift; sourceTree = "<group>"; };
 		82C4EC1EF303853505E800B6 /* PermissionManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionManager.swift; sourceTree = "<group>"; };
 		8BAA206EC80C61DC7D698A1B /* VisionDebugOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionDebugOverlay.swift; sourceTree = "<group>"; };
 		2D8E4F0A3C5B7192D6F1A023 /* VisionDebugPreviewPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionDebugPreviewPanel.swift; sourceTree = "<group>"; };
@@ -78,6 +82,8 @@
 				355E8ED1C2E89C25E9F75A73 /* AppState.swift */,
 				7872058F1CA9C3AC2F2C3777 /* AppWindowPresenter.swift */,
 				3BCFE861912C41A38E5E2AA0 /* BookOCRAgentApp.swift */,
+				A1B2C3D4E5F60718293A4B5C /* ControlPanelView.swift */,
+				B2C3D4E5F60718293A4B5C6D /* ControlPanelPositionStore.swift */,
 				2632D9B6A374F6811F184D36 /* MenuBarView.swift */,
 			);
 			path = App;
@@ -274,6 +280,8 @@
 				E92414F15182464E329D664A /* AppState.swift in Sources */,
 				F4AC75E92913820F39E13F2C /* AppWindowPresenter.swift in Sources */,
 				E1BE6EAF4871F98EEA92DBD0 /* BookOCRAgentApp.swift in Sources */,
+				C1A2B3D4E5F60718293A4B5C /* ControlPanelView.swift in Sources */,
+				D2E3F4A5B6C708193A4B5C6D /* ControlPanelPositionStore.swift in Sources */,
 				608D29A31A7662553C64FE27 /* CaptureService.swift in Sources */,
 				9986747115749178C73E9F22 /* EndDetector.swift in Sources */,
 				84BB2AD75EC23D7165775BB3 /* KeyBinding.swift in Sources */,

@@ -41,17 +41,18 @@ struct OptionsView: View {
 
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        Text("Sensibilità OCR")
+                        Text("Altezza minima testo")
                         Spacer()
-                        Text(sensitivityLabel)
+                        Text(minimumTextHeightLabel)
                             .foregroundStyle(.secondary)
+                            .monospacedDigit()
                     }
                     Slider(
-                        value: $profileStore.profile.ocrSensitivity,
+                        value: $profileStore.profile.minimumTextHeight,
                         in: 0...1,
-                        step: 0.05
+                        step: 0.001
                     )
-                    Text("Valori più alti rilevano testo più piccolo (frasi corte, note). Può rallentare l'OCR.")
+                    Text("Valori più bassi rilevano testo più piccolo (frasi corte, note). Può rallentare l'OCR.")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -103,15 +104,8 @@ struct OptionsView: View {
         )
     }
 
-    private var sensitivityLabel: String {
-        let value = profileStore.profile.ocrSensitivity
-        if value < 0.25 {
-            return "Bassa"
-        }
-        if value <= 0.75 {
-            return "Predefinita"
-        }
-        return "Alta"
+    private var minimumTextHeightLabel: String {
+        String(format: "%.3f", profileStore.profile.minimumTextHeight)
     }
 
     private func chooseOutputDirectory() {
