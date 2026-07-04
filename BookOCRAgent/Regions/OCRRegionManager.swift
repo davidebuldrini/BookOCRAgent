@@ -10,6 +10,7 @@ final class OCRRegionManager: ObservableObject {
     @Published private(set) var isVisionDebugVisible = false
 
     private var overlayController: RegionOverlayController?
+    private var overlayShowID = UUID()
     private let scanFlash = ScanFlashController()
     private let visionDebugOverlay = VisionDebugOverlayController()
     private let visionDebugPreview = VisionDebugPreviewPanelController()
@@ -61,12 +62,10 @@ final class OCRRegionManager: ObservableObject {
             return
         }
 
-        if isSelecting {
-            showOverlayForTargetWindow(windowID: windowID, profileStore: profileStore)
-            return
-        }
-
         guard focusMonitor.isSourceWindowFrontmost else {
+            if isSelecting {
+                isSelecting = false
+            }
             if isEditing {
                 isEditing = false
             }
@@ -116,15 +115,20 @@ final class OCRRegionManager: ObservableObject {
     }
 
     func restartFocusMonitorIfNeeded() {
-        guard overlayVisible, let windowID = profileStore?.profile.targetWindowID else {
+        guard overlayVisible, let profile = profileStore?.profile,
+              let windowID = profile.targetWindowID else {
             focusMonitor.stop()
             return
         }
-        focusMonitor.start(targetWindowID: windowID)
+        focusMonitor.start(
+            targetWindowID: windowID,
+            targetBundleID: profile.targetWindowBundleID
+        )
     }
 
     private func bindFocusMonitor() {
         focusCancellable = focusMonitor.$isSourceWindowFrontmost
+            .removeDuplicates()
             .sink { [weak self] _ in
                 self?.objectWillChange.send()
                 self?.handleFocusChange()
@@ -132,16 +136,41 @@ final class OCRRegionManager: ObservableObject {
     }
 
     private func handleFocusChange() {
-        guard !isSelecting else { return }
         refreshOverlays()
     }
 
     private func showOverlayForTargetWindow(windowID: UInt32, profileStore: ProfileStore) {
-        let mode: OverlayMode = isEditing ? .edit : .display
+        let mode: OverlayMode
+        if isSelecting {
+            mode = .select
+        } else if isEditing {
+            mode = .edit
+        } else {
+            mode = .display
+        }
+
+        let onSelection: ((CGRect) -> Void)? = isSelecting
+            ? { [weak self] rect in
+                guard let self, let profileStore = self.profileStore else { return }
+                profileStore.addRegion(rect)
+                self.isSelecting = false
+                self.restartFocusMonitorIfNeeded()
+                self.refreshOverlays()
+            }
+            : nil
+
+        let showID = UUID()
+        overlayShowID = showID
+
         Task {
             do {
                 let resolver = WindowResolver()
                 let windows = try await resolver.listWindows()
+                guard overlayShowID == showID else { return }
+                guard focusMonitor.isSourceWindowFrontmost else {
+                    hideOverlay()
+                    return
+                }
                 guard let window = windows.first(where: { $0.id == windowID }) else {
                     hideOverlay()
                     return
@@ -150,9 +179,11 @@ final class OCRRegionManager: ObservableObject {
                     windowFrame: window.frame,
                     mode: mode,
                     regions: profileStore.profile.sortedRegions,
-                    onSelection: nil
+                    onSelection: onSelection,
+                    showID: showID
                 )
             } catch {
+                guard overlayShowID == showID else { return }
                 hideOverlay()
             }
         }
@@ -162,9 +193,21 @@ final class OCRRegionManager: ObservableObject {
         windowFrame: CGRect,
         mode: OverlayMode,
         regions: [OCRRegion] = [],
-        onSelection: ((CGRect) -> Void)?
+        onSelection: ((CGRect) -> Void)?,
+        showID: UUID? = nil
     ) {
-        hideOverlay()
+        if let showID, overlayShowID != showID { return }
+        if !focusMonitor.isSourceWindowFrontmost {
+            hideOverlay()
+            return
+        }
+
+        let activeShowID = showID ?? UUID()
+        if showID == nil {
+            overlayShowID = activeShowID
+        }
+
+        overlayController?.close()
         let controller = RegionOverlayController(
             windowFrame: windowFrame,
             regions: regions,
@@ -179,6 +222,7 @@ final class OCRRegionManager: ObservableObject {
     }
 
     private func hideOverlay() {
+        overlayShowID = UUID()
         overlayController?.close()
         overlayController = nil
     }

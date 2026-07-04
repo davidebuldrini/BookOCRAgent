@@ -110,49 +110,47 @@ final class RegionOverlayView: NSView {
         super.draw(dirtyRect)
 
         for region in regions {
-            drawRegion(region.rect, order: region.order, color: .systemBlue)
+            drawRegion(region.rect, order: region.order, color: .systemBlue, showBadge: mode == .edit)
             if mode == .edit {
                 drawHandles(for: pixelRect(from: region.rect), color: .systemBlue)
             }
         }
 
         if case .draw(let start, let current) = drag {
-            drawRegion(normalizedRect(from: start, to: current), order: nil, color: .systemGreen)
+            drawRegion(normalizedRect(from: start, to: current), order: nil, color: .systemGreen, showBadge: false)
         }
     }
 
-    private func drawRegion(_ normalizedRect: CGRect, order: Int?, color: NSColor) {
+    private func drawRegion(_ normalizedRect: CGRect, order: Int?, color: NSColor, showBadge: Bool) {
         let rect = pixelRect(from: normalizedRect)
         let path = NSBezierPath(rect: rect)
-        color.withAlphaComponent(0.35).setFill()
-        path.fill()
         color.setStroke()
         path.lineWidth = 2
         path.stroke()
 
-        if let order {
-            let badgeSize: CGFloat = 24
-            let badgeRect = NSRect(
-                x: rect.minX + 4,
-                y: rect.maxY - badgeSize - 4,
-                width: badgeSize,
-                height: badgeSize
-            )
-            NSColor.systemBlue.setFill()
-            NSBezierPath(ovalIn: badgeRect).fill()
+        guard showBadge, let order else { return }
 
-            let label = "\(order)" as NSString
-            let attrs: [NSAttributedString.Key: Any] = [
-                .font: NSFont.boldSystemFont(ofSize: 13),
-                .foregroundColor: NSColor.white
-            ]
-            let size = label.size(withAttributes: attrs)
-            let point = NSPoint(
-                x: badgeRect.midX - size.width / 2,
-                y: badgeRect.midY - size.height / 2
-            )
-            label.draw(at: point, withAttributes: attrs)
-        }
+        let badgeSize: CGFloat = 24
+        let badgeRect = NSRect(
+            x: rect.minX + 4,
+            y: rect.maxY - badgeSize - 4,
+            width: badgeSize,
+            height: badgeSize
+        )
+        NSColor.systemBlue.setFill()
+        NSBezierPath(ovalIn: badgeRect).fill()
+
+        let label = "\(order)" as NSString
+        let attrs: [NSAttributedString.Key: Any] = [
+            .font: NSFont.boldSystemFont(ofSize: 13),
+            .foregroundColor: NSColor.white
+        ]
+        let size = label.size(withAttributes: attrs)
+        let point = NSPoint(
+            x: badgeRect.midX - size.width / 2,
+            y: badgeRect.midY - size.height / 2
+        )
+        label.draw(at: point, withAttributes: attrs)
     }
 
     private func drawHandles(for rect: NSRect, color: NSColor) {

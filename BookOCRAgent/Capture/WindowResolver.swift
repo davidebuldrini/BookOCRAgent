@@ -124,6 +124,11 @@ final class WindowResolver {
     }
 
     static func frontmostWindowIDs() -> [UInt32] {
+        onScreenWindowIDs()
+    }
+
+    /// Layer-0 on-screen windows, front-to-back.
+    static func onScreenWindowIDs() -> [UInt32] {
         guard let list = CGWindowListCopyWindowInfo(
             [.optionOnScreenOnly, .excludeDesktopElements],
             kCGNullWindowID

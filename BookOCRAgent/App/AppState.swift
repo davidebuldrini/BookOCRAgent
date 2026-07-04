@@ -109,7 +109,7 @@ final class AppState: ObservableObject {
 
             guard hasAccessibility else {
                 loopController.reportIdleError(
-                    "Permesso Accessibilità mancante. Usa il menu BookOCR."
+                    "Permesso Accessibilit� mancante. Usa il menu BookOCR."
                 )
                 return
             }
@@ -118,7 +118,10 @@ final class AppState: ObservableObject {
                 let resolver = WindowResolver()
                 let window = try await resolver.resolveFrontmost()
                 WindowResolver.apply(window: window, to: &profileStore.profile)
-                regionManager.hideOverlays()
+                if regionManager.isEditing {
+                    regionManager.toggleEditing()
+                }
+                regionManager.refreshOverlays()
                 loopController.start(profile: profileStore.profile)
             } catch WindowResolverError.permissionDenied {
                 loopController.reportIdleError(
@@ -133,7 +136,7 @@ final class AppState: ObservableObject {
 
     func stop() {
         loopController.stop()
-        regionManager.showOverlays()
+        regionManager.refreshOverlays()
     }
 
     func toggleEditRegions() {
@@ -230,7 +233,7 @@ final class AppState: ObservableObject {
                 var message = "Test OCR: \(debugItems.count) box Vision su \(sortedRegions.count) regioni"
                 if let firstLine {
                     let preview = firstLine.prefix(60)
-                    message += " — \"\(preview)\(firstLine.count > 60 ? "…" : "")\""
+                    message += " � \"\(preview)\(firstLine.count > 60 ? "�" : "")\""
                 }
                 loopController.reportIdleMessage(message)
             } catch WindowResolverError.permissionDenied {

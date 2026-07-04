@@ -7,17 +7,22 @@ final class SourceWindowFocusMonitor: ObservableObject {
     @Published private(set) var isSourceWindowFrontmost = false
 
     private var targetWindowID: UInt32?
+    private var targetBundleID: String?
     private var workspaceObservers: [NSObjectProtocol] = []
     private var pollTimer: Timer?
 
-    func start(targetWindowID: UInt32) {
-        guard self.targetWindowID != targetWindowID || pollTimer == nil else {
+    func start(targetWindowID: UInt32, targetBundleID: String?) {
+        let sameTarget = self.targetWindowID == targetWindowID
+            && self.targetBundleID == targetBundleID
+            && pollTimer != nil
+        guard !sameTarget else {
             checkNow()
             return
         }
 
         stop()
         self.targetWindowID = targetWindowID
+        self.targetBundleID = targetBundleID
         registerWorkspaceObservers()
         startPolling()
         checkNow()
@@ -25,6 +30,7 @@ final class SourceWindowFocusMonitor: ObservableObject {
 
     func stop() {
         targetWindowID = nil
+        targetBundleID = nil
         isSourceWindowFrontmost = false
         removeWorkspaceObservers()
         stopPolling()
@@ -38,38 +44,58 @@ final class SourceWindowFocusMonitor: ObservableObject {
             return
         }
 
-        let frontmost = WindowResolver.frontmostWindowIDs().first
-        let isFrontmost = frontmost == targetWindowID
+        let isFrontmost = isTargetFrontmost(windowID: targetWindowID)
         if isSourceWindowFrontmost != isFrontmost {
             isSourceWindowFrontmost = isFrontmost
         }
     }
 
+    private func isTargetFrontmost(windowID: UInt32) -> Bool {
+        if let targetBundleID,
+           let frontmostBundleID = NSWorkspace.shared.frontmostApplication?.bundleIdentifier {
+            guard frontmostBundleID == targetBundleID else {
+                return false
+            }
+            return WindowResolver.onScreenWindowIDs().contains(windowID)
+        }
+
+        return WindowResolver.frontmostWindowIDs().first == windowID
+    }
+
     private func registerWorkspaceObservers() {
         let center = NSWorkspace.shared.notificationCenter
+
+        let handler: (Notification) -> Void = { [weak self] _ in
+            Task { @MainActor in
+                self?.checkNow()
+            }
+        }
 
         workspaceObservers.append(
             center.addObserver(
                 forName: NSWorkspace.didActivateApplicationNotification,
                 object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor in
-                    self?.checkNow()
-                }
-            }
+                queue: .main,
+                using: handler
+            )
         )
 
         workspaceObservers.append(
             center.addObserver(
                 forName: NSWorkspace.didDeactivateApplicationNotification,
                 object: nil,
-                queue: .main
-            ) { [weak self] _ in
-                Task { @MainActor in
-                    self?.checkNow()
-                }
-            }
+                queue: .main,
+                using: handler
+            )
+        )
+
+        workspaceObservers.append(
+            center.addObserver(
+                forName: NSWorkspace.activeSpaceDidChangeNotification,
+                object: nil,
+                queue: .main,
+                using: handler
+            )
         )
     }
 
@@ -82,11 +108,13 @@ final class SourceWindowFocusMonitor: ObservableObject {
     }
 
     private func startPolling() {
-        pollTimer = Timer.scheduledTimer(withTimeInterval: 0.4, repeats: true) { [weak self] _ in
+        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
             Task { @MainActor in
                 self?.checkNow()
             }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        pollTimer = timer
     }
 
     private func stopPolling() {
