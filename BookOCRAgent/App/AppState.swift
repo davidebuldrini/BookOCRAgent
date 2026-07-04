@@ -29,6 +29,11 @@ final class AppState: ObservableObject {
         Task { await refreshPermissionStatus() }
     }
 
+    var canToggleScan: Bool {
+        if loopController.isRunning { return true }
+        return canBeginScan
+    }
+
     var canStart: Bool {
         canBeginScan
     }
@@ -68,6 +73,15 @@ final class AppState: ObservableObject {
     func openAccessibilitySettings() {
         permissions.autoRegisterAccessibilityInSystemSettings()
         Task { await refreshPermissionStatus() }
+    }
+
+    func toggleScan() {
+        if loopController.isRunning {
+            loopController.pause()
+            regionManager.refreshOverlays()
+            return
+        }
+        start()
     }
 
     func start() {

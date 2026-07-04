@@ -8,6 +8,7 @@ final class PageLoopController: ObservableObject {
     @Published private(set) var isRunning = false
     @Published private(set) var hasOpenSession = false
     @Published private(set) var lastOutputPath: String?
+    @Published private(set) var savedPageCount = 0
 
     private let windowResolver = WindowResolver()
     private let captureService = CaptureService()
@@ -37,6 +38,7 @@ final class PageLoopController: ObservableObject {
         isRunning = true
         if textStore == nil {
             endDetector.reset()
+            savedPageCount = 0
         }
 
         loopTask = Task { [weak self] in
@@ -50,11 +52,18 @@ final class PageLoopController: ObservableObject {
         isRunning = true
         if textStore == nil {
             endDetector.reset()
+            savedPageCount = 0
         }
 
         loopTask = Task { [weak self] in
             await self?.runLoop(profile: profile, mode: .singleStep)
         }
+    }
+
+    func pause() {
+        guard isRunning else { return }
+        loopTask?.cancel()
+        handleLoopInterruption()
     }
 
     func stop() {
@@ -91,9 +100,15 @@ final class PageLoopController: ObservableObject {
                     switch result {
                     case .continueLoop:
                         continue
-                    case .finished, .cancelled:
+                    case .finished:
+                        return
+                    case .cancelled:
+                        handleLoopInterruption()
                         return
                     }
+                }
+                if Task.isCancelled {
+                    handleLoopInterruption()
                 }
             case .singleStep:
                 let result = try await processOnePage(profile: profile)
@@ -101,14 +116,19 @@ final class PageLoopController: ObservableObject {
                 case .continueLoop:
                     isRunning = false
                     loopTask = nil
-                    state = .message("Pagina scansionata.")
-                case .finished, .cancelled:
+                    state = .message(
+                        savedPageCount == 1
+                            ? "Pagina scansionata."
+                            : "Pagina scansionata. (\(savedPageCount) pagine nel file)"
+                    )
+                case .finished:
                     return
+                case .cancelled:
+                    handleLoopInterruption()
                 }
             }
         } catch is CancellationError {
-            isRunning = false
-            state = .idle
+            handleLoopInterruption()
         } catch WindowResolverError.windowNotFound {
             finish(reason: "Finestra target non trovata.")
         } catch KeySimulatorError.permissionDenied {
@@ -180,7 +200,9 @@ final class PageLoopController: ObservableObject {
                 maxAttempts: EndDetector.duplicateThreshold
             )
         case .newPage:
-            try textStore?.appendPage(regionTexts: regionTexts)
+            if try textStore?.appendPage(regionTexts: regionTexts) == true {
+                savedPageCount = textStore?.savedPageCount ?? savedPageCount
+            }
             state = .turningPage
         }
 
@@ -211,6 +233,17 @@ final class PageLoopController: ObservableObject {
         // activate the reader so page-turn key events are delivered there.
         _ = running.activate(from: .current)
         try? await Task.sleep(nanoseconds: 300_000_000)
+    }
+
+    private func handleLoopInterruption() {
+        isRunning = false
+        loopTask = nil
+        guard textStore != nil else {
+            state = .idle
+            return
+        }
+        if case .finished = state { return }
+        state = .paused
     }
 
     private func finish(reason: String) {

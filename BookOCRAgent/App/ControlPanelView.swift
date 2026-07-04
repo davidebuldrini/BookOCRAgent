@@ -17,13 +17,17 @@ struct ControlPanelView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
                 Button {
-                    appState.start()
+                    appState.toggleScan()
                 } label: {
-                    Image(systemName: "play.fill")
+                    Image(systemName: appState.loopController.isRunning ? "pause.fill" : "play.fill")
                         .frame(width: 28, height: 22)
                 }
-                .disabled(!appState.canStart)
-                .help("Avvia scansione continua")
+                .disabled(!appState.canToggleScan)
+                .help(
+                    appState.loopController.isRunning
+                        ? "Metti in pausa"
+                        : "Avvia o riprendi scansione"
+                )
 
                 Button {
                     appState.stop()
@@ -65,11 +69,20 @@ struct ControlPanelView: View {
             }
             .controlSize(.large)
 
-            Text(appState.loopController.state.statusText)
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .lineLimit(2)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(alignment: .firstTextBaseline) {
+                Text(appState.loopController.state.statusText)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+
+                if appState.loopController.savedPageCount > 0 {
+                    Text("\(appState.loopController.savedPageCount) pagine")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .monospacedDigit()
+                }
+            }
 
             if let path = appState.loopController.lastOutputPath {
                 Text(path)

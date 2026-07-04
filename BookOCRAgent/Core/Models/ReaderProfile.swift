@@ -144,6 +144,7 @@ enum LoopState: Equatable {
     case savingPage
     case turningPage
     case retryingPageTurn(attempt: Int, maxAttempts: Int)
+    case paused
     case finished(reason: String)
     case error(String)
     case message(String)
@@ -162,6 +163,8 @@ enum LoopState: Equatable {
             return "Voltapagina..."
         case .retryingPageTurn(let attempt, let maxAttempts):
             return "Pagina non girata, ritento (\(attempt)/\(maxAttempts))"
+        case .paused:
+            return "In pausa"
         case .finished(let reason):
             return "Fine: \(reason)"
         case .error(let message):

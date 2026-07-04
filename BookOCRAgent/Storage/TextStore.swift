@@ -45,15 +45,17 @@ final class TextStore: @unchecked Sendable {
     }
 
     var outputPath: String { fileURL.path }
+    private(set) var savedPageCount = 0
 
-    func appendPage(regionTexts: [String]) throws {
+    @discardableResult
+    func appendPage(regionTexts: [String]) throws -> Bool {
         let body = regionTexts
             .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
             .filter { !$0.isEmpty }
             .joined(separator: "\n\n")
 
-        guard !body.isEmpty else { return }
-        guard let fileHandle else { return }
+        guard !body.isEmpty else { return false }
+        guard let fileHandle else { return false }
 
         let chunk: String
         if !hasContent {
@@ -76,12 +78,14 @@ final class TextStore: @unchecked Sendable {
             }
         }
 
-        guard let data = chunk.data(using: .utf8) else { return }
+        guard let data = chunk.data(using: .utf8) else { return false }
         fileHandle.write(data)
         try fileHandle.synchronize()
 
         hasContent = true
         lastEndedWithHyphen = body.hasSuffix("-")
+        savedPageCount += 1
+        return true
     }
 
     func close() {
