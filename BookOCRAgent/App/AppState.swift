@@ -29,10 +29,6 @@ final class AppState: ObservableObject {
         Task { await refreshPermissionStatus() }
     }
 
-    var isSourceWindowFrontmost: Bool {
-        regionManager.isSourceWindowFrontmost
-    }
-
     var canStart: Bool {
         canBeginScan
     }
@@ -45,21 +41,14 @@ final class AppState: ObservableObject {
         loopController.isRunning || loopController.hasOpenSession
     }
 
-    var canTestOCR: Bool {
-        !loopController.isRunning
-            && isSourceWindowFrontmost
-            && hasScreenRecording
-    }
-
     var canToggleVisionBoxes: Bool {
         guard !loopController.isRunning else { return false }
         if regionManager.isVisionDebugVisible { return true }
-        return regionManager.hasVisionDebugCache && isSourceWindowFrontmost
+        return hasScreenRecording
     }
 
     private var canBeginScan: Bool {
         !loopController.isRunning
-            && isSourceWindowFrontmost
             && hasScreenRecording
             && hasAccessibility
     }
@@ -160,10 +149,6 @@ final class AppState: ObservableObject {
         }
     }
 
-    func testOCR() {
-        runVisionDebugScan()
-    }
-
     func toggleVisionDebugBoxes() {
         if regionManager.isVisionDebugVisible {
             regionManager.hideVisionDebugBoxes(clearCache: false)
@@ -171,17 +156,7 @@ final class AppState: ObservableObject {
             return
         }
 
-        guard regionManager.hasVisionDebugCache else { return }
-
-        guard isSourceWindowFrontmost else {
-            loopController.reportIdleError(
-                "Porta in primo piano il lettore per mostrare i box."
-            )
-            return
-        }
-
-        regionManager.showVisionDebugBoxes()
-        loopController.reportIdleMessage("Box Vision mostrati.")
+        runVisionDebugScan()
     }
 
     private func runVisionDebugScan() {
@@ -197,16 +172,9 @@ final class AppState: ObservableObject {
                 return
             }
 
-            guard isSourceWindowFrontmost else {
-                loopController.reportIdleError(
-                    "Porta in primo piano il lettore per eseguire il test OCR."
-                )
-                return
-            }
-
             do {
                 let resolver = WindowResolver()
-                let window = try await resolver.resolve(profile: profileStore.profile)
+                let window = try await resolver.resolveFrontmost()
                 WindowResolver.apply(window: window, to: &profileStore.profile)
 
                 let fullImage = try await captureService.captureWindow(window.scWindow)
@@ -250,7 +218,7 @@ final class AppState: ObservableObject {
 
                 regionManager.showVisionDebug(windowFrame: window.frame, items: debugItems)
 
-                var message = "Test OCR: \(debugItems.count) box Vision su \(sortedRegions.count) regioni"
+                var message = "\(debugItems.count) box Vision su \(sortedRegions.count) regioni"
                 if let firstLine {
                     let preview = firstLine.prefix(60)
                     message += " — \"\(preview)\(firstLine.count > 60 ? "…" : "")\""
@@ -261,8 +229,8 @@ final class AppState: ObservableObject {
                     "Permesso Registrazione schermo mancante. Abilita i permessi nel pannello controlli."
                 )
                 await refreshPermissionStatus()
-            } catch WindowResolverError.windowNotFound {
-                loopController.reportIdleError("Finestra target non trovata.")
+            } catch WindowResolverError.noFrontmostWindow {
+                loopController.reportIdleError("Nessuna finestra sotto il pannello controlli.")
             } catch {
                 loopController.reportIdleError(error.localizedDescription)
             }

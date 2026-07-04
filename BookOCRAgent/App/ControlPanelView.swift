@@ -15,19 +15,6 @@ struct ControlPanelView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if let targetTitle = appState.profileStore.profile.targetWindowTitle, !targetTitle.isEmpty {
-                Text("Finestra: \(targetTitle)")
-                    .font(.caption)
-                    .lineLimit(1)
-                    .foregroundStyle(.secondary)
-            }
-
-            if !appState.loopController.isRunning && !appState.isSourceWindowFrontmost {
-                Text("Porta in primo piano il lettore per avviare")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-            }
-
             HStack(spacing: 12) {
                 Button {
                     appState.start()
@@ -60,15 +47,6 @@ struct ControlPanelView: View {
                     .frame(height: 18)
 
                 Button {
-                    appState.testOCR()
-                } label: {
-                    Image(systemName: "text.viewfinder")
-                        .frame(width: 28, height: 22)
-                }
-                .disabled(!appState.canTestOCR)
-                .help("Test OCR")
-
-                Button {
                     appState.toggleVisionDebugBoxes()
                 } label: {
                     Image(
@@ -82,7 +60,7 @@ struct ControlPanelView: View {
                 .help(
                     appState.regionManager.isVisionDebugVisible
                         ? "Nascondi box Vision"
-                        : "Mostra box Vision"
+                        : "Scansiona e mostra box Vision"
                 )
             }
             .controlSize(.large)

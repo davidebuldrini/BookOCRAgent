@@ -18,17 +18,12 @@ final class OCRRegionManager: ObservableObject {
     private var visionDebugCache: (windowFrame: CGRect, items: [VisionDebugItem])?
     private weak var profileStore: ProfileStore?
     private let focusMonitor: SourceWindowFocusMonitor
-    private var focusCancellable: AnyCancellable?
 
     /// Selections are revealed while the control panel has key focus.
     private var selectionsVisible = false
 
     init(focusMonitor: SourceWindowFocusMonitor? = nil) {
         self.focusMonitor = focusMonitor ?? SourceWindowFocusMonitor()
-    }
-
-    var isSourceWindowFrontmost: Bool {
-        focusMonitor.isSourceWindowFrontmost
     }
 
     private var shouldShowRegionOverlays: Bool {
@@ -98,7 +93,7 @@ final class OCRRegionManager: ObservableObject {
     }
 
     func showVisionDebugBoxes() {
-        guard let cache = visionDebugCache, focusMonitor.isSourceWindowFrontmost else { return }
+        guard let cache = visionDebugCache else { return }
         presentVisionDebug(windowFrame: cache.windowFrame, items: cache.items)
     }
 
@@ -126,8 +121,6 @@ final class OCRRegionManager: ObservableObject {
     }
 
     private func presentVisionDebug(windowFrame: CGRect, items: [VisionDebugItem]) {
-        guard focusMonitor.isSourceWindowFrontmost else { return }
-
         visionDebugSession.configure(items: items)
         visionDebugOverlay.isMouseOverPreview = { [weak self] in
             guard let self else { return false }
@@ -145,21 +138,9 @@ final class OCRRegionManager: ObservableObject {
         focusMonitor.onCheck = { [weak self] in
             self?.handleFocusCheck()
         }
-        focusCancellable = focusMonitor.$isSourceWindowFrontmost
-            .removeDuplicates()
-            .sink { [weak self] _ in
-                self?.objectWillChange.send()
-            }
     }
 
     private func handleFocusCheck() {
-        if !focusMonitor.isSourceWindowFrontmost {
-            if isVisionDebugVisible
-                || visionDebugOverlay.isVisible
-                || visionDebugPreview.isVisible {
-                hideVisionDebugBoxes(clearCache: false)
-            }
-        }
         // Keep overlay frame in sync only while selections are shown.
         if shouldShowRegionOverlays {
             refreshOverlays()
