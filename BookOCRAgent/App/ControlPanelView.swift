@@ -65,26 +65,6 @@ struct ControlPanelView: View {
             }
             .controlSize(.large)
 
-            VStack(alignment: .leading, spacing: 4) {
-                HStack {
-                    Text("Altezza minima testo")
-                        .font(.caption)
-                    Spacer()
-                    Text(minimumTextHeightLabel)
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .monospacedDigit()
-                }
-                Slider(
-                    value: minimumTextHeightBinding,
-                    in: 0...1,
-                    step: 0.001
-                )
-                .controlSize(.small)
-                .disabled(appState.loopController.isRunning)
-                .help("Valori più bassi rilevano testo più piccolo")
-            }
-
             Text(appState.loopController.state.statusText)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -141,7 +121,10 @@ struct ControlPanelView: View {
 
             if showingOptions {
                 Divider()
-                OptionsView(profileStore: appState.profileStore)
+                OptionsView(
+                    profileStore: appState.profileStore,
+                    isRunning: appState.loopController.isRunning
+                )
             }
         }
         .padding(12)
@@ -156,19 +139,5 @@ struct ControlPanelView: View {
             guard size.width > 0, size.height > 0 else { return }
             AppDelegate.shared?.resizeControlPanel(to: size)
         }
-    }
-
-    private var minimumTextHeightLabel: String {
-        String(format: "%.3f", appState.profileStore.profile.minimumTextHeight)
-    }
-
-    private var minimumTextHeightBinding: Binding<Double> {
-        Binding(
-            get: { appState.profileStore.profile.minimumTextHeight },
-            set: {
-                appState.profileStore.profile.minimumTextHeight =
-                    ReaderProfile.clampedMinimumTextHeight($0)
-            }
-        )
     }
 }
