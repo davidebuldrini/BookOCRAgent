@@ -8,37 +8,24 @@ final class VisionDebugPreviewPanelController: NSObject, NSWindowDelegate {
     private weak var session: VisionDebugSession?
     private var onClose: (() -> Void)?
 
-    var isVisible: Bool { panel != nil }
+    var isVisible: Bool { panel?.isVisible == true }
 
     func containsScreenPoint(_ point: CGPoint) -> Bool {
         panel?.frame.contains(point) ?? false
     }
 
     func show(windowFrame: CGRect, session: VisionDebugSession, onClose: @escaping () -> Void) {
-        close(notify: false)
-
         self.session = session
         self.onClose = onClose
 
-        let panelWidth: CGFloat = 340
-        let panelHeight = min(max(windowFrame.height, 280), 900)
-        let gap: CGFloat = 12
-        let screen = NSScreen.screens.first { $0.frame.intersects(windowFrame) } ?? NSScreen.main
-        let visible = screen?.visibleFrame ?? windowFrame
-
-        var originX = windowFrame.maxX + gap
-        if originX + panelWidth > visible.maxX {
-            originX = windowFrame.minX - panelWidth - gap
-        }
-        if originX < visible.minX {
-            originX = visible.minX + gap
+        if let panel {
+            panel.orderFrontRegardless()
+            return
         }
 
-        var originY = windowFrame.midY - panelHeight / 2
-        originY = min(max(originY, visible.minY + gap), visible.maxY - panelHeight - gap)
-
+        let frame = VisionDebugPreviewFrameStore.frame(beside: windowFrame)
         let panel = NSPanel(
-            contentRect: NSRect(x: originX, y: originY, width: panelWidth, height: panelHeight),
+            contentRect: frame,
             styleMask: [.titled, .closable, .resizable, .nonactivatingPanel],
             backing: .buffered,
             defer: false
@@ -47,10 +34,13 @@ final class VisionDebugPreviewPanelController: NSObject, NSWindowDelegate {
         panel.isFloatingPanel = true
         panel.isReleasedWhenClosed = false
         panel.delegate = self
-        panel.minSize = NSSize(width: 260, height: 200)
+        panel.minSize = VisionDebugPreviewFrameStore.minSize
 
         let rootView = VisionDebugPreviewView(session: session)
-        panel.contentView = NSHostingView(rootView: rootView)
+        let hostingView = NSHostingView(rootView: rootView)
+        hostingView.sizingOptions = [.minSize]
+        panel.contentView = hostingView
+        panel.setFrame(frame, display: false)
         AppWindowPresenter.configureChromePanel(panel)
         panel.orderFrontRegardless()
         self.panel = panel
@@ -62,6 +52,7 @@ final class VisionDebugPreviewPanelController: NSObject, NSWindowDelegate {
     }
 
     func close(notify: Bool = true) {
+        persistFrameIfNeeded()
         let shouldNotify = notify && panel != nil
         panel?.delegate = nil
         panel?.orderOut(nil)
@@ -75,12 +66,26 @@ final class VisionDebugPreviewPanelController: NSObject, NSWindowDelegate {
         }
     }
 
+    func windowDidMove(_ notification: Notification) {
+        persistFrameIfNeeded()
+    }
+
+    func windowDidEndLiveResize(_ notification: Notification) {
+        persistFrameIfNeeded()
+    }
+
     func windowWillClose(_ notification: Notification) {
+        persistFrameIfNeeded()
         panel = nil
         session = nil
         let callback = onClose
         onClose = nil
         callback?()
+    }
+
+    private func persistFrameIfNeeded() {
+        guard let panel else { return }
+        VisionDebugPreviewFrameStore.save(frame: panel.frame)
     }
 }
 
@@ -94,6 +99,7 @@ private struct VisionDebugPreviewView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(12)
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(nsColor: .textBackgroundColor))
             .onChange(of: session.boxHoveredID) { _, newID in
                 guard let newID else { return }
@@ -102,6 +108,8 @@ private struct VisionDebugPreviewView: View {
                 }
             }
         }
+        .frame(minWidth: VisionDebugPreviewFrameStore.minSize.width,
+               minHeight: VisionDebugPreviewFrameStore.minSize.height)
     }
 }
 
@@ -132,6 +140,8 @@ private struct FlexibleTextFlow: View {
                 Text(item.text)
                     .font(.body)
                     .foregroundStyle(.primary)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, 4)
                     .padding(.vertical, 2)
                     .background(
@@ -148,5 +158,6 @@ private struct FlexibleTextFlow: View {
                     .contentShape(Rectangle())
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
