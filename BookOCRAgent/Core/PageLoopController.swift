@@ -80,6 +80,10 @@ final class PageLoopController: ObservableObject {
         do {
             try await ensureTextStore(profile: profile)
 
+            // Page-turn keys must reach the reader, not the control panel.
+            let targetWindow = try await windowResolver.resolve(profile: profile)
+            await ensureTargetWindowFrontmost(targetWindow)
+
             switch mode {
             case .continuous:
                 while !Task.isCancelled {
@@ -204,14 +208,21 @@ final class PageLoopController: ObservableObject {
     }
 
     private func ensureTargetWindowFrontmost(_ window: WindowInfo) async {
-        guard WindowResolver.frontmostWindowIDs().first != window.id else { return }
-
         guard let app = window.scWindow.owningApplication,
               let running = NSRunningApplication(processIdentifier: app.processID) else {
             return
         }
 
-        running.activate()
+        let frontmost = NSWorkspace.shared.frontmostApplication
+        let alreadyFrontmostApp = frontmost?.processIdentifier == running.processIdentifier
+        let alreadyFrontmostWindow = WindowResolver.frontmostWindowIDs().first == window.id
+        if alreadyFrontmostApp && alreadyFrontmostWindow {
+            return
+        }
+
+        // Control panel may be key while the reader is still the top layer-0 window;
+        // activate the reader so page-turn key events are delivered there.
+        _ = running.activate(from: .current)
         try? await Task.sleep(nanoseconds: 300_000_000)
     }
 

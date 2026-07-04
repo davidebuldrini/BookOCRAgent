@@ -21,7 +21,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var statusItem: NSStatusItem?
     private var controlPanel: NSPanel?
     private var pendingControlPanelAppState: AppState?
-    private var mouseMonitors: [Any] = []
 
     private let permissions = PermissionManager.shared
     private let controlPanelSize = NSSize(width: 300, height: 280)
@@ -70,7 +69,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func hideControlPanel() {
         controlPanel?.orderOut(nil)
-        stopSelectionHoverTracking()
         AppState.current?.regionManager.setSelectionsVisible(false)
     }
 
@@ -111,8 +109,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                 )
             }
             AppWindowPresenter.showChromePanel(controlPanel, takeFocus: true)
-            startSelectionHoverTracking()
-            updateSelectionVisibilityFromMouse()
+            appState.regionManager.setSelectionsVisible(true)
             return
         }
 
@@ -139,8 +136,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.setFrame(sizedFrame, display: false)
         controlPanel = panel
         AppWindowPresenter.showChromePanel(panel, position: sizedFrame.origin, takeFocus: true)
-        startSelectionHoverTracking()
-        updateSelectionVisibilityFromMouse()
+        appState.regionManager.setSelectionsVisible(true)
     }
 
     /// Keeps the control panel above region overlays after they refresh.
@@ -198,7 +194,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func windowDidMove(_ notification: Notification) {
         guard let panel = notification.object as? NSPanel, panel === controlPanel else { return }
         ControlPanelPositionStore.save(origin: panel.frame.origin)
-        updateSelectionVisibilityFromMouse()
     }
 
     func windowDidEndLiveResize(_ notification: Notification) {
@@ -206,51 +201,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         ControlPanelPositionStore.save(origin: panel.frame.origin)
     }
 
-    // MARK: - Selection visibility (mouse over control panel / regions)
-
-    private func startSelectionHoverTracking() {
-        stopSelectionHoverTracking()
-
-        let handler: (NSEvent) -> Void = { [weak self] _ in
-            self?.updateSelectionVisibilityFromMouse()
-        }
-
-        if let local = NSEvent.addLocalMonitorForEvents(
-            matching: [.mouseMoved, .leftMouseDragged, .rightMouseDragged, .leftMouseDown, .leftMouseUp]
-        ) { event in
-            handler(event)
-            return event
-        } {
-            mouseMonitors.append(local)
-        }
-
-        if let global = NSEvent.addGlobalMonitorForEvents(
-            matching: [.mouseMoved, .leftMouseDragged, .rightMouseDragged],
-            handler: handler
-        ) {
-            mouseMonitors.append(global)
-        }
+    func windowDidBecomeKey(_ notification: Notification) {
+        guard let panel = notification.object as? NSPanel, panel === controlPanel else { return }
+        AppState.current?.regionManager.setSelectionsVisible(true)
     }
 
-    private func stopSelectionHoverTracking() {
-        for monitor in mouseMonitors {
-            NSEvent.removeMonitor(monitor)
-        }
-        mouseMonitors.removeAll()
-    }
-
-    private func updateSelectionVisibilityFromMouse() {
-        guard let controlPanel, controlPanel.isVisible else {
-            AppState.current?.regionManager.setSelectionsVisible(false)
-            return
-        }
-
-        let mouse = NSEvent.mouseLocation
-        let overPanel = controlPanel.frame.contains(mouse)
-        AppState.current?.regionManager.updateSelectionHover(
-            overControlPanel: overPanel,
-            mouseScreenPoint: mouse
-        )
+    func windowDidResignKey(_ notification: Notification) {
+        guard let panel = notification.object as? NSPanel, panel === controlPanel else { return }
+        AppState.current?.regionManager.setSelectionsVisible(false)
     }
 
 }

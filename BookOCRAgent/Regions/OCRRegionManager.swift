@@ -20,10 +20,8 @@ final class OCRRegionManager: ObservableObject {
     private let focusMonitor: SourceWindowFocusMonitor
     private var focusCancellable: AnyCancellable?
 
-    /// Selections are revealed while the pointer is over the control panel or a region.
+    /// Selections are revealed while the control panel has key focus.
     private var selectionsVisible = false
-    private var overControlPanel = false
-    private var hideSelectionsTask: Task<Void, Never>?
 
     init(focusMonitor: SourceWindowFocusMonitor? = nil) {
         self.focusMonitor = focusMonitor ?? SourceWindowFocusMonitor()
@@ -45,38 +43,14 @@ final class OCRRegionManager: ObservableObject {
         refreshOverlays()
     }
 
-    /// Force-show/hide selections (e.g. control panel closed).
+    /// Show/hide selections (e.g. control panel gained or lost key focus).
     func setSelectionsVisible(_ visible: Bool) {
-        hideSelectionsTask?.cancel()
-        hideSelectionsTask = nil
-        overControlPanel = false
         guard selectionsVisible != visible else {
             if visible { refreshOverlays() }
             return
         }
         selectionsVisible = visible
         refreshOverlays()
-    }
-
-    /// Called on mouse move: show selections while pointer is on the control panel or a region.
-    func updateSelectionHover(overControlPanel: Bool, mouseScreenPoint: NSPoint) {
-        self.overControlPanel = overControlPanel
-        let overRegion = mouseHitsRegion(mouseScreenPoint)
-        let wantVisible = overControlPanel
-            || overRegion
-            || (overlayController?.isDragging == true)
-
-        if wantVisible {
-            hideSelectionsTask?.cancel()
-            hideSelectionsTask = nil
-            if !selectionsVisible {
-                selectionsVisible = true
-                refreshOverlays()
-            }
-            return
-        }
-
-        scheduleHideSelections()
     }
 
     func refreshOverlays() {
@@ -149,45 +123,6 @@ final class OCRRegionManager: ObservableObject {
             targetWindowID: windowID,
             targetBundleID: profile.targetWindowBundleID
         )
-    }
-
-    private func scheduleHideSelections() {
-        hideSelectionsTask?.cancel()
-        hideSelectionsTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 120_000_000)
-            guard !Task.isCancelled else { return }
-            let mouse = NSEvent.mouseLocation
-            if overControlPanel
-                || mouseHitsRegion(mouse)
-                || overlayController?.isDragging == true {
-                return
-            }
-            selectionsVisible = false
-            refreshOverlays()
-        }
-    }
-
-    private func mouseHitsRegion(_ screenPoint: NSPoint) -> Bool {
-        guard let frame = lastOverlayWindowFrame ?? overlayController?.window?.frame,
-              frame.width > 0,
-              frame.height > 0,
-              let regions = profileStore?.profile.sortedRegions,
-              !regions.isEmpty
-        else {
-            return false
-        }
-
-        let nx = (screenPoint.x - frame.minX) / frame.width
-        let ny = (screenPoint.y - frame.minY) / frame.height
-        let point = CGPoint(x: nx, y: ny)
-        let pad: CGFloat = 0.015
-
-        for region in regions {
-            if region.rect.insetBy(dx: -pad, dy: -pad).contains(point) {
-                return true
-            }
-        }
-        return false
     }
 
     private func presentVisionDebug(windowFrame: CGRect, items: [VisionDebugItem]) {

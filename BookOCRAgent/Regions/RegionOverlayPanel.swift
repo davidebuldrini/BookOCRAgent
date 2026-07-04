@@ -69,6 +69,32 @@ final class RegionOverlayPanel: NSPanel {
 final class RegionOverlayView: NSView {
     enum ResizeHandle: CaseIterable {
         case topLeft, top, topRight, right, bottomRight, bottom, bottomLeft, left
+
+        var cursor: NSCursor {
+            if #available(macOS 15.0, *) {
+                let position: NSCursor.FrameResizePosition = switch self {
+                case .topLeft: .topLeft
+                case .top: .top
+                case .topRight: .topRight
+                case .right: .right
+                case .bottomRight: .bottomRight
+                case .bottom: .bottom
+                case .bottomLeft: .bottomLeft
+                case .left: .left
+                }
+                return NSCursor.frameResize(position: position, directions: .all)
+            }
+
+            switch self {
+            case .left, .right:
+                return .resizeLeftRight
+            case .top, .bottom:
+                return .resizeUpDown
+            case .topLeft, .bottomRight, .topRight, .bottomLeft:
+                // No public diagonal cursors before macOS 15.
+                return .crosshair
+            }
+        }
     }
 
     private enum DragOperation {
@@ -108,6 +134,41 @@ final class RegionOverlayView: NSView {
         needsDisplay = true
     }
 
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        for area in trackingAreas {
+            removeTrackingArea(area)
+        }
+        // activeAlways: overlay is non-key; still update cursors while control panel is focused.
+        addTrackingArea(
+            NSTrackingArea(
+                rect: .zero,
+                options: [
+                    .activeAlways,
+                    .mouseMoved,
+                    .mouseEnteredAndExited,
+                    .cursorUpdate,
+                    .inVisibleRect
+                ],
+                owner: self,
+                userInfo: nil
+            )
+        )
+    }
+
+    override func cursorUpdate(with event: NSEvent) {
+        updateCursor(at: convert(event.locationInWindow, from: nil))
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        updateCursor(at: convert(event.locationInWindow, from: nil))
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        guard drag == nil else { return }
+        NSCursor.arrow.set()
+    }
+
     /// Pass clicks through empty areas so the reader stays usable; only regions capture drags.
     override func hitTest(_ point: NSPoint) -> NSView? {
         let local = convert(point, from: superview)
@@ -126,41 +187,17 @@ final class RegionOverlayView: NSView {
         super.draw(dirtyRect)
 
         for region in regions {
-            drawRegion(region.rect, order: region.order, color: .systemBlue, showBadge: true)
+            drawRegion(region.rect, color: .systemBlue)
             drawHandles(for: pixelRect(from: region.rect), color: .systemBlue)
         }
     }
 
-    private func drawRegion(_ normalizedRect: CGRect, order: Int?, color: NSColor, showBadge: Bool) {
+    private func drawRegion(_ normalizedRect: CGRect, color: NSColor) {
         let rect = pixelRect(from: normalizedRect)
         let path = NSBezierPath(rect: rect)
         color.setStroke()
         path.lineWidth = 2
         path.stroke()
-
-        guard showBadge, let order else { return }
-
-        let badgeSize: CGFloat = 24
-        let badgeRect = NSRect(
-            x: rect.minX + 4,
-            y: rect.maxY - badgeSize - 4,
-            width: badgeSize,
-            height: badgeSize
-        )
-        NSColor.systemBlue.setFill()
-        NSBezierPath(ovalIn: badgeRect).fill()
-
-        let label = "\(order)" as NSString
-        let attrs: [NSAttributedString.Key: Any] = [
-            .font: NSFont.boldSystemFont(ofSize: 13),
-            .foregroundColor: NSColor.white
-        ]
-        let size = label.size(withAttributes: attrs)
-        let point = NSPoint(
-            x: badgeRect.midX - size.width / 2,
-            y: badgeRect.midY - size.height / 2
-        )
-        label.draw(at: point, withAttributes: attrs)
     }
 
     private func drawHandles(for rect: NSRect, color: NSColor) {
@@ -194,6 +231,7 @@ final class RegionOverlayView: NSView {
         } else {
             drag = nil
         }
+        updateCursor(at: point)
         needsDisplay = true
     }
 
@@ -208,6 +246,7 @@ final class RegionOverlayView: NSView {
         case nil:
             return
         }
+        updateCursor(at: point)
         needsDisplay = true
     }
 
@@ -228,7 +267,25 @@ final class RegionOverlayView: NSView {
         }
 
         drag = nil
+        updateCursor(at: point)
         needsDisplay = true
+    }
+
+    private func updateCursor(at point: NSPoint) {
+        switch drag {
+        case .resize(_, _, let handle, _):
+            handle.cursor.set()
+        case .move:
+            NSCursor.closedHand.set()
+        case nil:
+            if let hit = handleHit(at: point) {
+                hit.handle.cursor.set()
+            } else if regions.contains(where: { pixelRect(from: $0.rect).contains(point) }) {
+                NSCursor.openHand.set()
+            } else {
+                NSCursor.arrow.set()
+            }
+        }
     }
 
     // MARK: - Geometry
