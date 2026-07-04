@@ -98,14 +98,16 @@ final class TextExtractor: @unchecked Sendable {
 
             if current.isEmpty {
                 current = trimmed
-            } else if trimmed.first?.isLowercase == true || current.hasSuffix("-") {
-                if current.hasSuffix("-") {
-                    current.removeLast()
-                    current += trimmed
-                } else {
-                    current += " " + trimmed
-                }
-            } else {
+                continue
+            }
+
+            switch TextJoiner.boundary(previous: current, next: trimmed) {
+            case .dehyphenate:
+                current.removeLast()
+                current += trimmed
+            case .space:
+                current += " " + trimmed
+            case .paragraphBreak:
                 paragraphs.append(current)
                 current = trimmed
             }

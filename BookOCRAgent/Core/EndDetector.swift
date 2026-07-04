@@ -47,7 +47,7 @@ final class EndDetector: @unchecked Sendable {
             .compactMap { String(format: "%02x", $0) }
             .joined()
 
-        if let lastPageHash, lastPageHash == hash, normalized.count > 20 {
+        if let lastPageHash, lastPageHash == hash {
             consecutiveDuplicates += 1
             if consecutiveDuplicates >= Self.duplicateThreshold {
                 return .end(.duplicatePage)
