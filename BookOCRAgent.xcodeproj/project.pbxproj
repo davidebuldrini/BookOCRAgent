@@ -26,8 +26,7 @@
 		9986747115749178C73E9F22 /* EndDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7519ED3F7BC6E9F5DFE1BC95 /* EndDetector.swift */; };
 		9A32FFCEE199F94306A36C30 /* ControlPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1A8287FAF884ADDFDE5A151 /* ControlPanelView.swift */; };
 		A836D4321540A674BF4A31C9 /* ScanTextSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C8F772841920E28C1CBF7E4 /* ScanTextSession.swift */; };
-		B7C8D9E0F1A2031425364758 /* ScanTextPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C8D9E0F1A203142536475869 /* ScanTextPanel.swift */; };
-		D9E0F1A2031425364758697A /* ScanTextPanelFrameStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = E0F1A2031425364758697A8B /* ScanTextPanelFrameStore.swift */; };
+		F1A2031425364758697A8B9C /* ScanTextEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2031425364758697A8B9C0D /* ScanTextEditor.swift */; };
 		B266335C8E4A59073F618544 /* OCRRegion.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBD3D2BAB10B55B966D8214E /* OCRRegion.swift */; };
 		BFAA06F2500F5625A4AB1684 /* PermissionManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82C4EC1EF303853505E800B6 /* PermissionManager.swift */; };
 		C816E4EA12FD2876CC14E201 /* ControlPanelPositionStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51826D6D068E36B8E5793C6E /* ControlPanelPositionStore.swift */; };
@@ -58,8 +57,7 @@
 		98CB6D31155982D427AD4D32 /* SourceWindowFocusMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SourceWindowFocusMonitor.swift; sourceTree = "<group>"; };
 		9BE0EA0B8E77C051933A24EB /* TextExtractor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextExtractor.swift; sourceTree = "<group>"; };
 		9C8F772841920E28C1CBF7E4 /* ScanTextSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanTextSession.swift; sourceTree = "<group>"; };
-		C8D9E0F1A203142536475869 /* ScanTextPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanTextPanel.swift; sourceTree = "<group>"; };
-		E0F1A2031425364758697A8B /* ScanTextPanelFrameStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanTextPanelFrameStore.swift; sourceTree = "<group>"; };
+		A2031425364758697A8B9C0D /* ScanTextEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanTextEditor.swift; sourceTree = "<group>"; };
 		B1A8287FAF884ADDFDE5A151 /* ControlPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlPanelView.swift; sourceTree = "<group>"; };
 		B56E4EEC10D79F1E22853C04 /* ScanFlashPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScanFlashPanel.swift; sourceTree = "<group>"; };
 		BE737607EF5284D451025A5B /* VisionDebugPreviewPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VisionDebugPreviewPanel.swift; sourceTree = "<group>"; };
@@ -89,8 +87,7 @@
 				51826D6D068E36B8E5793C6E /* ControlPanelPositionStore.swift */,
 				B1A8287FAF884ADDFDE5A151 /* ControlPanelView.swift */,
 				9C8F772841920E28C1CBF7E4 /* ScanTextSession.swift */,
-				C8D9E0F1A203142536475869 /* ScanTextPanel.swift */,
-				E0F1A2031425364758697A8B /* ScanTextPanelFrameStore.swift */,
+				A2031425364758697A8B9C0D /* ScanTextEditor.swift */,
 				578FF24C7BDDE7F34780459B /* VisionDebugPreviewFrameStore.swift */,
 			);
 			path = App;
@@ -305,8 +302,7 @@
 				153D72D6E7798B694FB38458 /* SourceWindowFocusMonitor.swift in Sources */,
 				026A31972A82E36D6621BF17 /* TextExtractor.swift in Sources */,
 				A836D4321540A674BF4A31C9 /* ScanTextSession.swift in Sources */,
-				B7C8D9E0F1A2031425364758 /* ScanTextPanel.swift in Sources */,
-				D9E0F1A2031425364758697A /* ScanTextPanelFrameStore.swift in Sources */,
+				F1A2031425364758697A8B9C /* ScanTextEditor.swift in Sources */,
 				1059896800DB88E61091199F /* VisionDebugOverlay.swift in Sources */,
 				867918F1D8E09330EB9CBBC6 /* VisionDebugPreviewFrameStore.swift in Sources */,
 				F6EFCCFC2FA1A2C8DA250298 /* VisionDebugPreviewPanel.swift in Sources */,

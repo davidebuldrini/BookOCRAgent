@@ -20,7 +20,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     private struct ChromeSuspensionState {
         var controlPanel: Bool
-        var scanTextPanel: Bool
         var visionDebug: Bool
     }
 
@@ -32,7 +31,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var chromeAnchorBundleID: String?
 
     private let permissions = PermissionManager.shared
-    private let controlPanelSize = NSSize(width: 300, height: 280)
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppDelegate.shared = self
@@ -115,22 +113,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         if let controlPanel {
             if !controlPanel.isVisible {
-                controlPanel.setFrame(
-                    ControlPanelPositionStore.frame(for: controlPanel.frame.size),
-                    display: false
-                )
+                controlPanel.setFrame(ControlPanelPositionStore.frame(), display: false)
             }
             AppWindowPresenter.showChromePanel(controlPanel, takeFocus: true)
             appState.regionManager.setSelectionsVisible(true)
             return
         }
 
-        let frame = ControlPanelPositionStore.frame(for: controlPanelSize)
+        let frame = ControlPanelPositionStore.frame()
         let view = ControlPanelView(appState: appState)
         let hostingView = NSHostingView(rootView: view)
+        hostingView.sizingOptions = [.minSize]
         let panel = NSPanel(
             contentRect: frame,
-            styleMask: [.titled, .closable, .utilityWindow],
+            styleMask: [.titled, .closable, .resizable, .utilityWindow],
             backing: .buffered,
             defer: false
         )
@@ -138,16 +134,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.contentView = hostingView
         panel.isReleasedWhenClosed = false
         panel.delegate = self
-
-        let fitting = hostingView.fittingSize
-        let size = NSSize(
-            width: max(controlPanelSize.width, fitting.width),
-            height: max(controlPanelSize.height, fitting.height)
-        )
-        let sizedFrame = ControlPanelPositionStore.frame(for: size)
-        panel.setFrame(sizedFrame, display: false)
+        panel.minSize = ControlPanelPositionStore.minSize
+        panel.setFrame(frame, display: false)
         controlPanel = panel
-        AppWindowPresenter.showChromePanel(panel, position: sizedFrame.origin, takeFocus: true)
+        AppWindowPresenter.showChromePanel(panel, position: frame.origin, takeFocus: true)
         appState.regionManager.setSelectionsVisible(true)
     }
 
@@ -171,7 +161,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private func hasVisibleChrome() -> Bool {
         let appState = AppState.current
         return (controlPanel?.isVisible == true)
-            || (appState?.isScanTextPanelVisible == true)
             || (appState?.isVisionDebugChromeVisible == true)
     }
 
@@ -204,11 +193,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let appState = AppState.current
         let state = ChromeSuspensionState(
             controlPanel: controlPanel?.isVisible == true,
-            scanTextPanel: appState?.isScanTextPanelVisible == true,
             visionDebug: appState?.isVisionDebugChromeVisible == true
         )
 
-        guard state.controlPanel || state.scanTextPanel || state.visionDebug else { return }
+        guard state.controlPanel || state.visionDebug else { return }
 
         suspendedChrome = state
 
@@ -230,54 +218,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             syncSelectionsWithControlPanelKey()
         }
 
-        appState.resumeAuxiliaryChrome(
-            restoreScanText: state.scanTextPanel,
-            restoreVisionDebug: state.visionDebug
-        )
+        appState.resumeAuxiliaryChrome(restoreVisionDebug: state.visionDebug)
     }
 
     /// Keeps the control panel above region overlays after they refresh.
     func raiseControlPanel() {
         AppWindowPresenter.raiseChromePanels([controlPanel])
-    }
-
-    /// Resizes the panel to fit SwiftUI content, keeping the bottom-left origin
-    /// so height grows upward.
-    func resizeControlPanel(to contentSize: CGSize) {
-        guard let controlPanel else { return }
-
-        let contentRect = NSRect(
-            origin: .zero,
-            size: NSSize(
-                width: max(controlPanelSize.width, contentSize.width),
-                height: max(1, contentSize.height)
-            )
-        )
-        let frameSize = controlPanel.frameRect(forContentRect: contentRect).size
-        var frame = controlPanel.frame
-        guard abs(frame.width - frameSize.width) > 0.5
-            || abs(frame.height - frameSize.height) > 0.5
-        else { return }
-
-        frame.size = frameSize
-
-        let visible = (controlPanel.screen ?? NSScreen.main)?.visibleFrame
-            ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
-        if frame.maxY > visible.maxY {
-            frame.origin.y = visible.maxY - frame.height
-        }
-        if frame.origin.y < visible.minY {
-            frame.origin.y = visible.minY
-        }
-        if frame.maxX > visible.maxX {
-            frame.origin.x = visible.maxX - frame.width
-        }
-        if frame.origin.x < visible.minX {
-            frame.origin.x = visible.minX
-        }
-
-        controlPanel.setFrame(frame, display: true)
-        ControlPanelPositionStore.save(origin: frame.origin)
     }
 
     var controlPanelWindow: NSPanel? { controlPanel }
@@ -290,12 +236,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func windowDidMove(_ notification: Notification) {
         guard let panel = notification.object as? NSPanel, panel === controlPanel else { return }
-        ControlPanelPositionStore.save(origin: panel.frame.origin)
+        ControlPanelPositionStore.save(frame: panel.frame)
     }
 
     func windowDidEndLiveResize(_ notification: Notification) {
         guard let panel = notification.object as? NSPanel, panel === controlPanel else { return }
-        ControlPanelPositionStore.save(origin: panel.frame.origin)
+        ControlPanelPositionStore.save(frame: panel.frame)
     }
 
     func windowDidBecomeKey(_ notification: Notification) {

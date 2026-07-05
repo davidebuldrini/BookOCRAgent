@@ -12,13 +12,12 @@ final class AppState: ObservableObject {
     let loopController = PageLoopController()
     let scanTextSession = ScanTextSession()
 
-    private let scanTextPanel = ScanTextPanelController()
-
     private let captureService = CaptureService()
     private let textExtractor = TextExtractor()
 
     @Published private(set) var hasScreenRecording = false
     @Published private(set) var hasAccessibility = false
+    @Published var scanTextSuggestedSaveName = "scansione.txt"
 
     private var cancellables = Set<AnyCancellable>()
 
@@ -112,7 +111,7 @@ final class AppState: ObservableObject {
                 let window = try await resolver.resolveFrontmost()
                 WindowResolver.apply(window: window, to: &profileStore.profile)
                 regionManager.refreshOverlays()
-                showScanTextPanel(beside: window)
+                updateSuggestedSaveName(from: window)
                 loopController.start(profile: profileStore.profile)
             } catch WindowResolverError.permissionDenied {
                 loopController.reportIdleError(
@@ -150,7 +149,7 @@ final class AppState: ObservableObject {
                 let window = try await resolver.resolveFrontmost()
                 WindowResolver.apply(window: window, to: &profileStore.profile)
                 regionManager.refreshOverlays()
-                showScanTextPanel(beside: window)
+                updateSuggestedSaveName(from: window)
                 loopController.step(profile: profileStore.profile)
             } catch WindowResolverError.permissionDenied {
                 loopController.reportIdleError(
@@ -251,33 +250,20 @@ final class AppState: ObservableObject {
         }
     }
 
-    private func showScanTextPanel(beside window: WindowInfo) {
+    private func updateSuggestedSaveName(from window: WindowInfo) {
         let name = window.displayName
             .replacingOccurrences(of: "/", with: "-")
             .replacingOccurrences(of: ":", with: "-")
-        scanTextPanel.show(
-            beside: window.frame,
-            session: scanTextSession,
-            loopController: loopController,
-            suggestedSaveName: "\(name).txt"
-        )
+        scanTextSuggestedSaveName = "\(name).txt"
     }
-
-    var isScanTextPanelVisible: Bool { scanTextPanel.isVisible }
 
     var isVisionDebugChromeVisible: Bool { regionManager.isVisionDebugChromeVisible }
 
     func suspendAuxiliaryChrome() {
-        if scanTextPanel.isVisible {
-            scanTextPanel.hide()
-        }
         regionManager.suspendVisionDebug()
     }
 
-    func resumeAuxiliaryChrome(restoreScanText: Bool, restoreVisionDebug: Bool) {
-        if restoreScanText {
-            scanTextPanel.unhide()
-        }
+    func resumeAuxiliaryChrome(restoreVisionDebug: Bool) {
         if restoreVisionDebug {
             regionManager.resumeVisionDebug()
         }
