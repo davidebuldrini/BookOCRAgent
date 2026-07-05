@@ -13,11 +13,12 @@ final class OCRRegionManager: ObservableObject {
     private var lastOverlayWindowFrame: CGRect?
     private let scanFlash = ScanFlashController()
     private let visionDebugOverlay = VisionDebugOverlayController()
-    private let visionDebugPreview = VisionDebugPreviewPanelController()
     private let visionDebugSession = VisionDebugSession()
     private var visionDebugCache: (windowFrame: CGRect, items: [VisionDebugItem])?
     private weak var profileStore: ProfileStore?
     private let focusMonitor: SourceWindowFocusMonitor
+
+    var visionDebugSessionAccess: VisionDebugSession { visionDebugSession }
 
     /// Selections are revealed while the control panel has key focus.
     private var selectionsVisible = false
@@ -87,19 +88,13 @@ final class OCRRegionManager: ObservableObject {
 
     func showVisionDebug(windowFrame: CGRect, items: [VisionDebugItem]) {
         visionDebugCache = (windowFrame, items)
-        hasVisionDebugCache = true
+        hasVisionDebugCache = !items.isEmpty
         restartFocusMonitorIfNeeded()
         presentVisionDebug(windowFrame: windowFrame, items: items)
     }
 
-    func showVisionDebugBoxes() {
-        guard let cache = visionDebugCache else { return }
-        presentVisionDebug(windowFrame: cache.windowFrame, items: cache.items)
-    }
-
     func hideVisionDebugBoxes(clearCache: Bool = false) {
         visionDebugOverlay.close()
-        visionDebugPreview.close(notify: false)
         visionDebugSession.clear()
         isVisionDebugVisible = false
         if clearCache {
@@ -109,20 +104,17 @@ final class OCRRegionManager: ObservableObject {
     }
 
     var isVisionDebugChromeVisible: Bool {
-        isVisionDebugVisible
-            && (visionDebugOverlay.isVisible || visionDebugPreview.isVisible)
+        isVisionDebugVisible && visionDebugOverlay.isVisible
     }
 
     func suspendVisionDebug() {
         guard isVisionDebugVisible else { return }
         visionDebugOverlay.hide()
-        visionDebugPreview.hide()
     }
 
     func resumeVisionDebug() {
         guard isVisionDebugVisible, visionDebugCache != nil else { return }
         visionDebugOverlay.unhide()
-        visionDebugPreview.unhide()
         raiseChromeUI()
     }
 
@@ -140,14 +132,11 @@ final class OCRRegionManager: ObservableObject {
 
     private func presentVisionDebug(windowFrame: CGRect, items: [VisionDebugItem]) {
         visionDebugSession.configure(items: items)
-        visionDebugOverlay.isMouseOverPreview = { [weak self] in
-            guard let self else { return false }
-            return self.visionDebugPreview.containsScreenPoint(NSEvent.mouseLocation)
+        visionDebugOverlay.isMouseOverEditor = {
+            guard let panel = AppDelegate.shared?.controlPanelWindow else { return false }
+            return panel.frame.contains(NSEvent.mouseLocation)
         }
         visionDebugOverlay.show(windowFrame: windowFrame, session: visionDebugSession)
-        visionDebugPreview.show(windowFrame: windowFrame, session: visionDebugSession) { [weak self] in
-            self?.hideVisionDebugBoxes(clearCache: false)
-        }
         isVisionDebugVisible = true
         raiseChromeUI()
     }
@@ -166,7 +155,6 @@ final class OCRRegionManager: ObservableObject {
     }
 
     private func raiseChromeUI() {
-        visionDebugPreview.raise()
         AppDelegate.shared?.raiseControlPanel()
     }
 

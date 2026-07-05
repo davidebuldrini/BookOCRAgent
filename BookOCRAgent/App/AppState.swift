@@ -12,9 +12,6 @@ final class AppState: ObservableObject {
     let loopController = PageLoopController()
     let scanTextSession = ScanTextSession()
 
-    private let captureService = CaptureService()
-    private let textExtractor = TextExtractor()
-
     @Published private(set) var hasScreenRecording = false
     @Published private(set) var hasAccessibility = false
     @Published var scanTextSuggestedSaveName = "scansione.txt"
@@ -27,9 +24,24 @@ final class AppState: ObservableObject {
         loopController.textSession = scanTextSession
         scanTextSession.onClear = { [weak self] in
             self?.loopController.resetPageTracking()
+            self?.regionManager.hideVisionDebugBoxes(clearCache: true)
+        }
+        scanTextSession.onLastScanUpdated = { [weak self] result in
+            guard let self else { return }
+            guard !result.items.isEmpty else {
+                self.regionManager.hideVisionDebugBoxes(clearCache: true)
+                return
+            }
+            self.regionManager.showVisionDebug(
+                windowFrame: result.windowFrame,
+                items: result.items
+            )
         }
         loopController.onScan = { [weak self] windowFrame, regions in
             self?.regionManager.flashScan(windowFrame: windowFrame, regions: regions)
+        }
+        loopController.onPageScanned = { [weak self] windowFrame, items in
+            self?.scanTextSession.updateLastScan(windowFrame: windowFrame, items: items)
         }
         forwardChildUpdates()
         Task { await refreshPermissionStatus() }
@@ -46,12 +58,6 @@ final class AppState: ObservableObject {
 
     var canStep: Bool {
         canBeginScan
-    }
-
-    var canToggleVisionBoxes: Bool {
-        guard !loopController.isRunning else { return false }
-        if regionManager.isVisionDebugVisible { return true }
-        return hasScreenRecording
     }
 
     private var canBeginScan: Bool {
@@ -107,6 +113,8 @@ final class AppState: ObservableObject {
             }
 
             do {
+                scanTextSession.clearLastScan()
+                regionManager.hideVisionDebugBoxes(clearCache: true)
                 let resolver = WindowResolver()
                 let window = try await resolver.resolveFrontmost()
                 WindowResolver.apply(window: window, to: &profileStore.profile)
@@ -156,94 +164,6 @@ final class AppState: ObservableObject {
                     "Permesso Registrazione schermo mancante. Abilita i permessi nel pannello controlli."
                 )
                 await refreshPermissionStatus()
-            } catch {
-                loopController.reportIdleError(error.localizedDescription)
-            }
-        }
-    }
-
-    func toggleVisionDebugBoxes() {
-        if regionManager.isVisionDebugVisible {
-            regionManager.hideVisionDebugBoxes(clearCache: false)
-            loopController.reportIdleMessage("Box Vision nascosti.")
-            return
-        }
-
-        runVisionDebugScan()
-    }
-
-    private func runVisionDebugScan() {
-        guard !loopController.isRunning else { return }
-
-        Task {
-            await refreshPermissionStatus()
-
-            guard hasScreenRecording else {
-                loopController.reportIdleError(
-                    "Permesso Registrazione schermo mancante. Abilita i permessi nel pannello controlli."
-                )
-                return
-            }
-
-            do {
-                let resolver = WindowResolver()
-                let window = try await resolver.resolveFrontmost()
-                WindowResolver.apply(window: window, to: &profileStore.profile)
-
-                let fullImage = try await captureService.captureWindow(window.scWindow)
-                let sortedRegions = profileStore.profile.sortedRegions
-                var debugItems: [VisionDebugItem] = []
-                var firstLine: String?
-
-                for region in sortedRegions {
-                    let crop = try captureService.crop(
-                        image: fullImage,
-                        normalizedRect: region.rect
-                    )
-
-                    do {
-                        let observations = try await textExtractor.extractObservations(
-                            from: crop,
-                            configuration: profileStore.profile.ocrConfiguration
-                        )
-                        if firstLine == nil {
-                            firstLine = observations.first?.text
-                        }
-                        debugItems.append(contentsOf: observations.map { observation in
-                            VisionDebugItem(
-                                text: observation.text,
-                                windowNormalizedBox: TextExtractor.mapBoundingBoxToWindow(
-                                    observation.boundingBox,
-                                    region: region.rect
-                                )
-                            )
-                        })
-                    } catch TextExtractorError.noTextFound {
-                        continue
-                    }
-                }
-
-                if debugItems.isEmpty {
-                    regionManager.hideVisionDebugBoxes(clearCache: true)
-                    loopController.reportIdleError("Nessun testo riconosciuto nelle regioni.")
-                    return
-                }
-
-                regionManager.showVisionDebug(windowFrame: window.frame, items: debugItems)
-
-                var message = "\(debugItems.count) box Vision su \(sortedRegions.count) regioni"
-                if let firstLine {
-                    let preview = firstLine.prefix(60)
-                    message += " — \"\(preview)\(firstLine.count > 60 ? "…" : "")\""
-                }
-                loopController.reportIdleMessage(message)
-            } catch WindowResolverError.permissionDenied {
-                loopController.reportIdleError(
-                    "Permesso Registrazione schermo mancante. Abilita i permessi nel pannello controlli."
-                )
-                await refreshPermissionStatus()
-            } catch WindowResolverError.noFrontmostWindow {
-                loopController.reportIdleError("Nessuna finestra sotto il pannello controlli.")
             } catch {
                 loopController.reportIdleError(error.localizedDescription)
             }

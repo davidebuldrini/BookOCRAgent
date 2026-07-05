@@ -5,33 +5,53 @@ struct VisionDebugItem: Identifiable, Sendable {
     let id: UUID
     let text: String
     let windowNormalizedBox: CGRect
+    let textRange: NSRange?
 
-    init(id: UUID = UUID(), text: String, windowNormalizedBox: CGRect) {
+    init(
+        id: UUID = UUID(),
+        text: String,
+        windowNormalizedBox: CGRect,
+        textRange: NSRange? = nil
+    ) {
         self.id = id
         self.text = text
         self.windowNormalizedBox = windowNormalizedBox
+        self.textRange = textRange
+    }
+
+    func withTextRange(_ range: NSRange?) -> VisionDebugItem {
+        VisionDebugItem(
+            id: id,
+            text: text,
+            windowNormalizedBox: windowNormalizedBox,
+            textRange: range
+        )
+    }
+
+    func clearingTextRange() -> VisionDebugItem {
+        withTextRange(nil)
     }
 }
 
-/// Stato condiviso tra overlay box e pannello preview (solo Test OCR).
+/// Stato condiviso tra overlay box e editor testo.
 @MainActor
 final class VisionDebugSession: ObservableObject {
     @Published private(set) var items: [VisionDebugItem] = []
     @Published var boxHoveredID: UUID?
-    @Published var previewHoveredID: UUID?
+    @Published var editorHoveredID: UUID?
 
-    var hoveredID: UUID? { previewHoveredID ?? boxHoveredID }
+    var hoveredID: UUID? { editorHoveredID ?? boxHoveredID }
 
     func configure(items: [VisionDebugItem]) {
         self.items = items
         boxHoveredID = nil
-        previewHoveredID = nil
+        editorHoveredID = nil
     }
 
     func clear() {
         items = []
         boxHoveredID = nil
-        previewHoveredID = nil
+        editorHoveredID = nil
     }
 }
 
@@ -46,8 +66,8 @@ final class VisionDebugOverlayController {
     private var windowFrame: CGRect = .zero
     private weak var session: VisionDebugSession?
 
-    /// Se true, il mouse è sulla preview: non azzerare l'hover del box.
-    var isMouseOverPreview: (() -> Bool)?
+    /// Se true, il mouse è sull'editor: non azzerare l'hover del box.
+    var isMouseOverEditor: (() -> Bool)?
 
     var isVisible: Bool { panel?.isVisible == true }
 
@@ -103,7 +123,7 @@ final class VisionDebugOverlayController {
         debugView = nil
         session = nil
         windowFrame = .zero
-        isMouseOverPreview = nil
+        isMouseOverEditor = nil
     }
 
     private func startMouseMonitoring() {
@@ -139,8 +159,8 @@ final class VisionDebugOverlayController {
 
         let screenPoint = NSEvent.mouseLocation
         guard windowFrame.contains(screenPoint) else {
-            // Fuori dal lettore ma sulla preview: mantieni l'ultimo box evidenziato.
-            if isMouseOverPreview?() != true, session.boxHoveredID != nil {
+            // Fuori dal lettore ma sull'editor: mantieni l'ultimo box evidenziato.
+            if isMouseOverEditor?() != true, session.boxHoveredID != nil {
                 session.boxHoveredID = nil
             }
             return

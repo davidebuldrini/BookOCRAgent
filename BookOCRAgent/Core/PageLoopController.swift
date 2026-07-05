@@ -20,6 +20,7 @@ final class PageLoopController: ObservableObject {
     weak var textSession: ScanTextSession?
 
     var onScan: ((CGRect, [OCRRegion]) -> Void)?
+    var onPageScanned: ((CGRect, [VisionDebugItem]) -> Void)?
 
     private enum RunMode {
         case continuous
@@ -158,9 +159,114 @@ final class PageLoopController: ObservableObject {
         state = .capturing
         onScan?(window.frame, profile.sortedRegions)
         let fullImage = try await captureService.captureWindow(window.scWindow)
-
-        var regionTexts: [String] = []
         let sortedRegions = profile.sortedRegions
+
+        switch mode {
+        case .singleStep:
+            return try await finishStepPage(
+                profile: profile,
+                window: window,
+                fullImage: fullImage,
+                sortedRegions: sortedRegions
+            )
+        case .continuous:
+            return try await finishContinuousPage(
+                profile: profile,
+                window: window,
+                fullImage: fullImage,
+                sortedRegions: sortedRegions
+            )
+        }
+    }
+
+    private func finishStepPage(
+        profile: ReaderProfile,
+        window: WindowInfo,
+        fullImage: CGImage,
+        sortedRegions: [OCRRegion]
+    ) async throws -> PageCycleResult {
+        _ = profile
+        var regionTexts: [String] = []
+        var regionItemGroups: [[VisionDebugItem]] = []
+
+        for (index, region) in sortedRegions.enumerated() {
+            if Task.isCancelled { return .cancelled }
+            state = .scanningRegion(index: index + 1, total: sortedRegions.count)
+
+            let crop = try captureService.crop(
+                image: fullImage,
+                normalizedRect: region.rect
+            )
+
+            do {
+                let observations = try await textExtractor.extractObservations(
+                    from: crop,
+                    configuration: profile.ocrConfiguration
+                )
+                let (regionText, regionItems) = TextExtractor.joinObservations(
+                    observations,
+                    region: region.rect
+                )
+                regionTexts.append(regionText)
+                regionItemGroups.append(regionItems)
+            } catch TextExtractorError.noTextFound {
+                regionTexts.append("")
+                regionItemGroups.append([])
+            }
+        }
+
+        if Task.isCancelled { return .cancelled }
+
+        state = .savingPage
+        let pageText = regionTexts.joined(separator: "\n\n")
+        let pageBody = Self.pageBody(from: regionTexts)
+        let bodyItems = Self.itemsForPageBody(
+            regionTexts: regionTexts,
+            regionItemGroups: regionItemGroups
+        )
+
+        let pageObservation = endDetector.recordPage(pageText)
+        var linkedItems = bodyItems.map { $0.withTextRange(nil) }
+
+        switch pageObservation {
+        case .end(let reason):
+            onPageScanned?(window.frame, bodyItems)
+            finish(reason: reasonDescription(reason))
+            return .finished
+        case .duplicate(let attempt):
+            state = .retryingPageTurn(
+                attempt: attempt,
+                maxAttempts: EndDetector.duplicateThreshold
+            )
+        case .newPage:
+            let previousText = textSession?.text ?? ""
+            if textSession?.appendPage(regionTexts: regionTexts) == true {
+                savedPageCount = textSession?.pageCount ?? savedPageCount
+                linkedItems = Self.linkItemsToSession(
+                    bodyItems,
+                    previousText: previousText,
+                    pageBody: pageBody
+                )
+            }
+        }
+
+        onPageScanned?(window.frame, linkedItems)
+
+        if case .newPage = pageObservation {
+            stepNeedsPageTurnBeforeScan = true
+        }
+
+        if Task.isCancelled { return .cancelled }
+        return .continueLoop
+    }
+
+    private func finishContinuousPage(
+        profile: ReaderProfile,
+        window: WindowInfo,
+        fullImage: CGImage,
+        sortedRegions: [OCRRegion]
+    ) async throws -> PageCycleResult {
+        var regionTexts: [String] = []
 
         for (index, region) in sortedRegions.enumerated() {
             if Task.isCancelled { return .cancelled }
@@ -186,14 +292,13 @@ final class PageLoopController: ObservableObject {
 
         state = .savingPage
         let pageText = regionTexts.joined(separator: "\n\n")
-
         let pageObservation = endDetector.recordPage(pageText)
+
         switch pageObservation {
         case .end(let reason):
             finish(reason: reasonDescription(reason))
             return .finished
         case .duplicate(let attempt):
-            // Pagina non girata: non aggiungere il testo duplicato, ritenta il voltapagina.
             state = .retryingPageTurn(
                 attempt: attempt,
                 maxAttempts: EndDetector.duplicateThreshold
@@ -204,17 +309,10 @@ final class PageLoopController: ObservableObject {
             }
         }
 
-        switch mode {
-        case .continuous:
-            if case .newPage = pageObservation {
-                state = .turningPage
-            }
-            try await performPageTurn(profile: profile, window: window)
-        case .singleStep:
-            if case .newPage = pageObservation {
-                stepNeedsPageTurnBeforeScan = true
-            }
+        if case .newPage = pageObservation {
+            state = .turningPage
         }
+        try await performPageTurn(profile: profile, window: window)
 
         if Task.isCancelled { return .cancelled }
         return .continueLoop
@@ -275,5 +373,70 @@ final class PageLoopController: ObservableObject {
         case .maxPagesReached: return "Limite pagine raggiunto."
         case .windowClosed: return "Finestra chiusa."
         }
+    }
+
+    private static func pageBody(from regionTexts: [String]) -> String {
+        regionTexts
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: "\n\n")
+    }
+
+    private static func itemsForPageBody(
+        regionTexts: [String],
+        regionItemGroups: [[VisionDebugItem]]
+    ) -> [VisionDebugItem] {
+        var body = ""
+        var adjusted: [VisionDebugItem] = []
+
+        for (regionText, regionItems) in zip(regionTexts, regionItemGroups) {
+            let trimmed = regionText.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { continue }
+
+            if !body.isEmpty {
+                body += "\n\n"
+            }
+            let offset = body.count
+            body += trimmed
+
+            for item in regionItems {
+                guard let range = item.textRange else { continue }
+                adjusted.append(
+                    item.withTextRange(
+                        NSRange(location: offset + range.location, length: range.length)
+                    )
+                )
+            }
+        }
+
+        return adjusted
+    }
+
+    private static func linkItemsToSession(
+        _ items: [VisionDebugItem],
+        previousText: String,
+        pageBody: String
+    ) -> [VisionDebugItem] {
+        guard !pageBody.isEmpty else { return items }
+
+        let bodyStart = TextJoiner.bodyStartIndex(previous: previousText, body: pageBody)
+        var linked = items.map { item -> VisionDebugItem in
+            guard let range = item.textRange else { return item }
+            return item.withTextRange(
+                NSRange(location: bodyStart + range.location, length: range.length)
+            )
+        }
+
+        if !previousText.isEmpty,
+           TextJoiner.boundary(previous: previousText, next: pageBody) == .dehyphenate,
+           let first = linked.first,
+           let range = first.textRange,
+           range.location > 0 {
+            linked[0] = first.withTextRange(
+                NSRange(location: range.location - 1, length: range.length + 1)
+            )
+        }
+
+        return linked
     }
 }

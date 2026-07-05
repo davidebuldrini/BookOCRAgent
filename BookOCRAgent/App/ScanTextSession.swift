@@ -35,14 +35,34 @@ enum TextJoiner {
             return previous + "\n\n" + body
         }
     }
+
+    static func bodyStartIndex(previous: String, body: String) -> Int {
+        guard !previous.isEmpty else { return 0 }
+
+        switch boundary(previous: previous, next: body) {
+        case .dehyphenate:
+            return previous.count - 1
+        case .space:
+            return previous.count + 1
+        case .paragraphBreak:
+            return previous.count + 2
+        }
+    }
+}
+
+struct LastScanResult: Sendable {
+    let windowFrame: CGRect
+    let items: [VisionDebugItem]
 }
 
 @MainActor
 final class ScanTextSession: ObservableObject {
     @Published var text = ""
     @Published private(set) var pageCount = 0
+    @Published private(set) var lastScan: LastScanResult?
 
     var onClear: (() -> Void)?
+    var onLastScanUpdated: ((LastScanResult) -> Void)?
 
     private static let lastSaveDirectoryKey = "com.bookocragent.scanTextLastSaveDirectory"
 
@@ -60,9 +80,27 @@ final class ScanTextSession: ObservableObject {
         return true
     }
 
+    func updateLastScan(windowFrame: CGRect, items: [VisionDebugItem]) {
+        let result = LastScanResult(windowFrame: windowFrame, items: items)
+        lastScan = result
+        onLastScanUpdated?(result)
+    }
+
+    func clearLastScan() {
+        lastScan = nil
+    }
+
+    func invalidateTextRanges() {
+        guard let scan = lastScan else { return }
+        let cleared = scan.items.map { $0.clearingTextRange() }
+        lastScan = LastScanResult(windowFrame: scan.windowFrame, items: cleared)
+        onLastScanUpdated?(lastScan!)
+    }
+
     func clear() {
         text = ""
         pageCount = 0
+        lastScan = nil
         onClear?()
     }
 

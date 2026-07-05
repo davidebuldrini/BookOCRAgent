@@ -86,6 +86,80 @@ final class TextExtractor: @unchecked Sendable {
         )
     }
 
+    static func joinObservations(
+        _ observations: [VisionTextObservation],
+        region: CGRect
+    ) -> (text: String, items: [VisionDebugItem]) {
+        guard !observations.isEmpty else { return ("", []) }
+
+        var paragraphTexts: [String] = []
+        var paragraphItemGroups: [[(VisionTextObservation, NSRange)]] = []
+        var current = ""
+        var currentItems: [(VisionTextObservation, NSRange)] = []
+
+        func commitParagraph() {
+            guard !current.isEmpty else { return }
+            paragraphTexts.append(current)
+            paragraphItemGroups.append(currentItems)
+            current = ""
+            currentItems = []
+        }
+
+        for observation in observations {
+            let trimmed = observation.text.trimmingCharacters(in: .whitespaces)
+            guard !trimmed.isEmpty else { continue }
+
+            if current.isEmpty {
+                current = trimmed
+                currentItems.append((observation, NSRange(location: 0, length: trimmed.count)))
+                continue
+            }
+
+            switch TextJoiner.boundary(previous: current, next: trimmed) {
+            case .dehyphenate:
+                if !currentItems.isEmpty {
+                    var last = currentItems[currentItems.count - 1]
+                    last.1.length -= 1
+                    currentItems[currentItems.count - 1] = last
+                }
+                current.removeLast()
+                let start = current.count
+                current += trimmed
+                currentItems.append((observation, NSRange(location: start, length: trimmed.count)))
+            case .space:
+                let start = current.count + 1
+                current += " " + trimmed
+                currentItems.append((observation, NSRange(location: start, length: trimmed.count)))
+            case .paragraphBreak:
+                commitParagraph()
+                current = trimmed
+                currentItems = [(observation, NSRange(location: 0, length: trimmed.count))]
+            }
+        }
+        commitParagraph()
+
+        var finalText = ""
+        var items: [VisionDebugItem] = []
+        for (index, paragraphText) in paragraphTexts.enumerated() {
+            if index > 0 {
+                finalText += "\n\n"
+            }
+            let offset = finalText.count
+            finalText += paragraphText
+            for (observation, range) in paragraphItemGroups[index] {
+                items.append(
+                    VisionDebugItem(
+                        text: observation.text.trimmingCharacters(in: .whitespaces),
+                        windowNormalizedBox: mapBoundingBoxToWindow(observation.boundingBox, region: region),
+                        textRange: NSRange(location: offset + range.location, length: range.length)
+                    )
+                )
+            }
+        }
+
+        return (finalText, items)
+    }
+
     private static func joinLines(_ lines: [String]) -> String {
         guard !lines.isEmpty else { return "" }
 

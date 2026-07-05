@@ -35,26 +35,6 @@ struct ControlPanelView: View {
                         .frame(height: 18)
 
                     Button {
-                        appState.toggleVisionDebugBoxes()
-                    } label: {
-                        Image(
-                            systemName: appState.regionManager.isVisionDebugVisible
-                                ? "eye.fill"
-                                : "eye"
-                        )
-                        .frame(width: 28, height: 22)
-                    }
-                    .disabled(!appState.canToggleVisionBoxes)
-                    .help(
-                        appState.regionManager.isVisionDebugVisible
-                            ? "Nascondi box Vision"
-                            : "Scansiona e mostra box Vision"
-                    )
-
-                    Divider()
-                        .frame(height: 18)
-
-                    Button {
                         appState.scanTextSession.clear()
                     } label: {
                         Image(systemName: "xmark")
@@ -145,7 +125,11 @@ struct ControlPanelView: View {
                     get: { appState.scanTextSession.text },
                     set: { appState.scanTextSession.text = $0 }
                 ),
-                pageCount: appState.scanTextSession.pageCount
+                pageCount: appState.scanTextSession.pageCount,
+                debugSession: appState.regionManager.visionDebugSessionAccess,
+                onManualEdit: {
+                    appState.scanTextSession.invalidateTextRanges()
+                }
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
