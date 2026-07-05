@@ -29,7 +29,7 @@ final class RegionOverlayController: NSWindowController {
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         panel.hidesOnDeactivate = false
-        // Start click-through; enabled only while the cursor is over a region.
+        // Start click-through; enabled only while the cursor is over a resize handle.
         panel.ignoresMouseEvents = true
 
         super.init(window: panel)
@@ -161,7 +161,6 @@ final class RegionOverlayView: NSView {
     }
 
     private enum DragOperation {
-        case move(id: UUID, originalRect: CGRect, start: NSPoint)
         case resize(id: UUID, originalRect: CGRect, handle: ResizeHandle, start: NSPoint)
     }
 
@@ -198,12 +197,12 @@ final class RegionOverlayView: NSView {
         needsDisplay = true
     }
 
-    /// Whether the selection (or its resize handles) contains the screen point.
+    /// Whether a resize handle contains the screen point.
     func capturesMouse(atScreenPoint screenPoint: NSPoint) -> Bool {
         guard let window else { return false }
         let windowPoint = window.convertPoint(fromScreen: screenPoint)
         let local = convert(windowPoint, from: nil)
-        return hitRegion(at: local) != nil
+        return handleHit(at: local) != nil
     }
 
     override func updateTrackingAreas() {
@@ -241,21 +240,10 @@ final class RegionOverlayView: NSView {
         NSCursor.arrow.set()
     }
 
-    /// Pass clicks through empty areas so the reader stays usable; only regions capture drags.
+    /// Pass clicks through the selection interior so the reader stays usable; only handles capture drags.
     override func hitTest(_ point: NSPoint) -> NSView? {
         let local = convert(point, from: superview)
-        return hitRegion(at: local) != nil ? self : nil
-    }
-
-    private func hitRegion(at local: NSPoint) -> OCRRegion? {
-        for region in regions.reversed() {
-            let rect = pixelRect(from: region.rect)
-                .insetBy(dx: -Self.handleHitRadius, dy: -Self.handleHitRadius)
-            if rect.contains(local) {
-                return region
-            }
-        }
-        return nil
+        return handleHit(at: local) != nil ? self : nil
     }
 
     override func draw(_ dirtyRect: NSRect) {
@@ -299,10 +287,6 @@ final class RegionOverlayView: NSView {
 
         if let hit = handleHit(at: point) {
             drag = .resize(id: hit.id, originalRect: hit.rect, handle: hit.handle, start: point)
-        } else if let region = regions.reversed().first(where: {
-            pixelRect(from: $0.rect).contains(point)
-        }) {
-            drag = .move(id: region.id, originalRect: region.rect, start: point)
         } else {
             drag = nil
         }
@@ -315,8 +299,6 @@ final class RegionOverlayView: NSView {
         let point = convert(event.locationInWindow, from: nil)
 
         switch drag {
-        case .move(let id, let originalRect, let start):
-            apply(rect: movedRect(original: originalRect, from: start, to: point), to: id)
         case .resize(let id, let originalRect, let handle, let start):
             apply(rect: resizedRect(original: originalRect, handle: handle, from: start, to: point), to: id)
         case nil:
@@ -330,10 +312,6 @@ final class RegionOverlayView: NSView {
         let point = convert(event.locationInWindow, from: nil)
 
         switch drag {
-        case .move(let id, let originalRect, let start):
-            let rect = movedRect(original: originalRect, from: start, to: point)
-            apply(rect: rect, to: id)
-            onRegionUpdate?(id, rect)
         case .resize(let id, let originalRect, let handle, let start):
             let rect = resizedRect(original: originalRect, handle: handle, from: start, to: point)
             apply(rect: rect, to: id)
@@ -352,13 +330,9 @@ final class RegionOverlayView: NSView {
         switch drag {
         case .resize(_, _, let handle, _):
             handle.cursor.set()
-        case .move:
-            NSCursor.closedHand.set()
         case nil:
             if let hit = handleHit(at: point) {
                 hit.handle.cursor.set()
-            } else if regions.contains(where: { pixelRect(from: $0.rect).contains(point) }) {
-                NSCursor.openHand.set()
             } else {
                 NSCursor.arrow.set()
             }
@@ -370,15 +344,6 @@ final class RegionOverlayView: NSView {
     private func apply(rect: CGRect, to id: UUID) {
         guard let index = regions.firstIndex(where: { $0.id == id }) else { return }
         regions[index].normalizedRect = CodableRect(rect: rect)
-    }
-
-    private func movedRect(original: CGRect, from start: NSPoint, to point: NSPoint) -> CGRect {
-        let dx = (point.x - start.x) / bounds.width
-        let dy = (point.y - start.y) / bounds.height
-        var rect = original.offsetBy(dx: dx, dy: dy)
-        rect.origin.x = min(max(rect.origin.x, 0), 1 - rect.width)
-        rect.origin.y = min(max(rect.origin.y, 0), 1 - rect.height)
-        return rect
     }
 
     private func resizedRect(

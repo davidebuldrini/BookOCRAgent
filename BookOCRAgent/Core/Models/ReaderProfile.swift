@@ -11,7 +11,7 @@ struct ReaderProfile: Codable {
     var minimumTextHeight: Double
     var outputDirectoryPath: String
 
-    static let defaultMinimumTextHeight: Double = 0.03125
+    static let defaultMinimumTextHeight: Double = 0.20
 
     static let `default` = ReaderProfile(
         targetWindowID: nil,
@@ -19,7 +19,7 @@ struct ReaderProfile: Codable {
         targetWindowTitle: nil,
         regions: [.default],
         pageTurnKey: .rightArrow,
-        pageTurnDelayMs: 1000,
+        pageTurnDelayMs: 200,
         minimumTextHeight: defaultMinimumTextHeight,
         outputDirectoryPath: defaultOutputPath
     )
