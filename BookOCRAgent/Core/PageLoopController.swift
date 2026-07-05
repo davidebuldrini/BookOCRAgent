@@ -7,7 +7,6 @@ final class PageLoopController: ObservableObject {
     @Published private(set) var state: LoopState = .idle
     @Published private(set) var isRunning = false
     @Published private(set) var hasOpenSession = false
-    @Published private(set) var lastOutputPath: String?
     @Published private(set) var savedPageCount = 0
 
     private let windowResolver = WindowResolver()
@@ -17,7 +16,7 @@ final class PageLoopController: ObservableObject {
     private let endDetector = EndDetector()
 
     private var loopTask: Task<Void, Never>?
-    private var textStore: TextStore?
+    weak var textSession: ScanTextSession?
 
     var onScan: ((CGRect, [OCRRegion]) -> Void)?
 
@@ -36,9 +35,9 @@ final class PageLoopController: ObservableObject {
         guard !isRunning else { return }
 
         isRunning = true
-        if textStore == nil {
+        if !hasOpenSession {
             endDetector.reset()
-            savedPageCount = 0
+            savedPageCount = textSession?.pageCount ?? 0
         }
 
         loopTask = Task { [weak self] in
@@ -50,9 +49,9 @@ final class PageLoopController: ObservableObject {
         guard !isRunning else { return }
 
         isRunning = true
-        if textStore == nil {
+        if !hasOpenSession {
             endDetector.reset()
-            savedPageCount = 0
+            savedPageCount = textSession?.pageCount ?? 0
         }
 
         loopTask = Task { [weak self] in
@@ -66,13 +65,9 @@ final class PageLoopController: ObservableObject {
         handleLoopInterruption()
     }
 
-    func stop() {
-        loopTask?.cancel()
-        loopTask = nil
-        isRunning = false
-        closeSession()
-        if case .finished = state { return }
-        state = .idle
+    func resetPageTracking() {
+        endDetector.reset()
+        savedPageCount = 0
     }
 
     func reportIdleError(_ message: String) {
@@ -87,7 +82,7 @@ final class PageLoopController: ObservableObject {
 
     private func runLoop(profile: ReaderProfile, mode: RunMode) async {
         do {
-            try await ensureTextStore(profile: profile)
+            beginSession()
 
             // Page-turn keys must reach the reader, not the control panel.
             let targetWindow = try await windowResolver.resolve(profile: profile)
@@ -116,10 +111,11 @@ final class PageLoopController: ObservableObject {
                 case .continueLoop:
                     isRunning = false
                     loopTask = nil
+                    let count = textSession?.pageCount ?? savedPageCount
                     state = .message(
-                        savedPageCount == 1
+                        count == 1
                             ? "Pagina scansionata."
-                            : "Pagina scansionata. (\(savedPageCount) pagine nel file)"
+                            : "Pagina scansionata. (\(count) pagine)"
                     )
                 case .finished:
                     return
@@ -142,15 +138,8 @@ final class PageLoopController: ObservableObject {
         }
     }
 
-    private func ensureTextStore(profile: ReaderProfile) async throws {
-        guard textStore == nil else { return }
-
-        let window = try await windowResolver.resolve(profile: profile)
-        textStore = try TextStore(
-            sessionName: window.displayName,
-            outputDirectory: profile.outputDirectory
-        )
-        lastOutputPath = textStore?.outputPath
+    private func beginSession() {
+        guard !hasOpenSession else { return }
         hasOpenSession = true
     }
 
@@ -194,14 +183,14 @@ final class PageLoopController: ObservableObject {
             finish(reason: reasonDescription(reason))
             return .finished
         case .duplicate(let attempt):
-            // Pagina non girata: non salvare il testo duplicato, ritenta il voltapagina.
+            // Pagina non girata: non aggiungere il testo duplicato, ritenta il voltapagina.
             state = .retryingPageTurn(
                 attempt: attempt,
                 maxAttempts: EndDetector.duplicateThreshold
             )
         case .newPage:
-            if try textStore?.appendPage(regionTexts: regionTexts) == true {
-                savedPageCount = textStore?.savedPageCount ?? savedPageCount
+            if textSession?.appendPage(regionTexts: regionTexts) == true {
+                savedPageCount = textSession?.pageCount ?? savedPageCount
             }
             state = .turningPage
         }
@@ -238,7 +227,7 @@ final class PageLoopController: ObservableObject {
     private func handleLoopInterruption() {
         isRunning = false
         loopTask = nil
-        guard textStore != nil else {
+        guard hasOpenSession else {
             state = .idle
             return
         }
@@ -254,8 +243,6 @@ final class PageLoopController: ObservableObject {
     }
 
     private func closeSession() {
-        textStore?.close()
-        textStore = nil
         hasOpenSession = false
     }
 

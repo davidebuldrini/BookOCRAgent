@@ -9,7 +9,6 @@ struct ReaderProfile: Codable {
     var pageTurnDelayMs: Int
     /// Fraction of image height (Vision `minimumTextHeight`), range 0...1.
     var minimumTextHeight: Double
-    var outputDirectoryPath: String
 
     static let defaultMinimumTextHeight: Double = 0.20
 
@@ -20,8 +19,7 @@ struct ReaderProfile: Codable {
         regions: [.default],
         pageTurnKey: .rightArrow,
         pageTurnDelayMs: 200,
-        minimumTextHeight: defaultMinimumTextHeight,
-        outputDirectoryPath: defaultOutputPath
+        minimumTextHeight: defaultMinimumTextHeight
     )
 
     /// Ensures the profile has exactly one OCR region (default if empty, first by order if many).
@@ -33,16 +31,6 @@ struct ReaderProfile: Codable {
             return [first]
         }
         return regions
-    }
-
-    private static var defaultOutputPath: String {
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first
-            ?? FileManager.default.temporaryDirectory
-        return docs.appendingPathComponent("BookOCR", isDirectory: true).path
-    }
-
-    var outputDirectory: URL {
-        URL(fileURLWithPath: outputDirectoryPath, isDirectory: true)
     }
 
     var sortedRegions: [OCRRegion] {
@@ -72,8 +60,7 @@ struct ReaderProfile: Codable {
         regions: [OCRRegion],
         pageTurnKey: KeyBinding,
         pageTurnDelayMs: Int,
-        minimumTextHeight: Double,
-        outputDirectoryPath: String
+        minimumTextHeight: Double
     ) {
         self.targetWindowID = targetWindowID
         self.targetWindowBundleID = targetWindowBundleID
@@ -82,7 +69,6 @@ struct ReaderProfile: Codable {
         self.pageTurnKey = pageTurnKey
         self.pageTurnDelayMs = pageTurnDelayMs
         self.minimumTextHeight = Self.clampedMinimumTextHeight(minimumTextHeight)
-        self.outputDirectoryPath = outputDirectoryPath
     }
 
     init(from decoder: Decoder) throws {
@@ -93,7 +79,6 @@ struct ReaderProfile: Codable {
         regions = try container.decode([OCRRegion].self, forKey: .regions)
         pageTurnKey = try container.decode(KeyBinding.self, forKey: .pageTurnKey)
         pageTurnDelayMs = try container.decode(Int.self, forKey: .pageTurnDelayMs)
-        outputDirectoryPath = try container.decode(String.self, forKey: .outputDirectoryPath)
 
         if let height = try container.decodeIfPresent(Double.self, forKey: .minimumTextHeight) {
             minimumTextHeight = Self.clampedMinimumTextHeight(height)
@@ -113,7 +98,6 @@ struct ReaderProfile: Codable {
         try container.encode(pageTurnKey, forKey: .pageTurnKey)
         try container.encode(pageTurnDelayMs, forKey: .pageTurnDelayMs)
         try container.encode(minimumTextHeight, forKey: .minimumTextHeight)
-        try container.encode(outputDirectoryPath, forKey: .outputDirectoryPath)
     }
 
     static func clampedMinimumTextHeight(_ value: Double) -> Double {
@@ -158,7 +142,7 @@ enum LoopState: Equatable {
         case .scanningRegion(let index, let total):
             return "Scansione colonna \(index)/\(total)"
         case .savingPage:
-            return "Salvataggio pagina..."
+            return "Aggiunta testo..."
         case .turningPage:
             return "Voltapagina..."
         case .retryingPageTurn(let attempt, let maxAttempts):

@@ -59,21 +59,6 @@ struct OptionsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
-
-            VStack(alignment: .leading, spacing: 4) {
-                Text("Output")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                HStack(alignment: .top, spacing: 8) {
-                    Text(profileStore.profile.outputDirectory.path)
-                        .lineLimit(2)
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    Button("Scegli...") { chooseOutputDirectory() }
-                        .controlSize(.small)
-                }
-            }
         }
     }
 
@@ -96,18 +81,6 @@ struct OptionsView: View {
             get: { profileStore.profile.pageTurnKey },
             set: { profileStore.profile.pageTurnKey = $0 }
         )
-    }
-
-    private func chooseOutputDirectory() {
-        let panel = NSOpenPanel()
-        panel.canChooseDirectories = true
-        panel.canChooseFiles = false
-        panel.allowsMultipleSelection = false
-        panel.prompt = "Seleziona"
-
-        if panel.runModal() == .OK, let url = panel.url {
-            profileStore.profile.outputDirectoryPath = url.path
-        }
     }
 }
 

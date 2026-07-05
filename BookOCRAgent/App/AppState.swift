@@ -10,6 +10,9 @@ final class AppState: ObservableObject {
     let permissions = PermissionManager.shared
     let regionManager = OCRRegionManager()
     let loopController = PageLoopController()
+    let scanTextSession = ScanTextSession()
+
+    private let scanTextPanel = ScanTextPanelController()
 
     private let captureService = CaptureService()
     private let textExtractor = TextExtractor()
@@ -22,6 +25,10 @@ final class AppState: ObservableObject {
     init() {
         Self.current = self
         regionManager.configure(profileStore: profileStore)
+        loopController.textSession = scanTextSession
+        scanTextSession.onClear = { [weak self] in
+            self?.loopController.resetPageTracking()
+        }
         loopController.onScan = { [weak self] windowFrame, regions in
             self?.regionManager.flashScan(windowFrame: windowFrame, regions: regions)
         }
@@ -40,10 +47,6 @@ final class AppState: ObservableObject {
 
     var canStep: Bool {
         canBeginScan
-    }
-
-    var canStop: Bool {
-        loopController.isRunning || loopController.hasOpenSession
     }
 
     var canToggleVisionBoxes: Bool {
@@ -109,6 +112,7 @@ final class AppState: ObservableObject {
                 let window = try await resolver.resolveFrontmost()
                 WindowResolver.apply(window: window, to: &profileStore.profile)
                 regionManager.refreshOverlays()
+                showScanTextPanel(beside: window)
                 loopController.start(profile: profileStore.profile)
             } catch WindowResolverError.permissionDenied {
                 loopController.reportIdleError(
@@ -119,11 +123,6 @@ final class AppState: ObservableObject {
                 loopController.reportIdleError(error.localizedDescription)
             }
         }
-    }
-
-    func stop() {
-        loopController.stop()
-        regionManager.refreshOverlays()
     }
 
     func step() {
@@ -151,6 +150,7 @@ final class AppState: ObservableObject {
                 let window = try await resolver.resolveFrontmost()
                 WindowResolver.apply(window: window, to: &profileStore.profile)
                 regionManager.refreshOverlays()
+                showScanTextPanel(beside: window)
                 loopController.step(profile: profileStore.profile)
             } catch WindowResolverError.permissionDenied {
                 loopController.reportIdleError(
@@ -251,6 +251,18 @@ final class AppState: ObservableObject {
         }
     }
 
+    private func showScanTextPanel(beside window: WindowInfo) {
+        let name = window.displayName
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+        scanTextPanel.show(
+            beside: window.frame,
+            session: scanTextSession,
+            loopController: loopController,
+            suggestedSaveName: "\(name).txt"
+        )
+    }
+
     private func forwardChildUpdates() {
         profileStore.objectWillChange
             .sink { [weak self] _ in
@@ -259,6 +271,12 @@ final class AppState: ObservableObject {
             .store(in: &cancellables)
 
         loopController.objectWillChange
+            .sink { [weak self] _ in
+                self?.objectWillChange.send()
+            }
+            .store(in: &cancellables)
+
+        scanTextSession.objectWillChange
             .sink { [weak self] _ in
                 self?.objectWillChange.send()
             }

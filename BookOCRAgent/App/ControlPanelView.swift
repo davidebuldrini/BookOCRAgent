@@ -30,15 +30,6 @@ struct ControlPanelView: View {
                 )
 
                 Button {
-                    appState.stop()
-                } label: {
-                    Image(systemName: "stop.fill")
-                        .frame(width: 28, height: 22)
-                }
-                .disabled(!appState.canStop)
-                .help("Interrompi e chiudi la sessione")
-
-                Button {
                     appState.step()
                 } label: {
                     Image(systemName: "forward.end.fill")
@@ -76,21 +67,12 @@ struct ControlPanelView: View {
                     .lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
-                if appState.loopController.savedPageCount > 0 {
-                    Text("\(appState.loopController.savedPageCount) pagine")
+                if appState.scanTextSession.pageCount > 0 {
+                    Text("\(appState.scanTextSession.pageCount) pagine")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
                 }
-            }
-
-            if let path = appState.loopController.lastOutputPath {
-                Text(path)
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .help(path)
             }
 
             if !appState.hasScreenRecording || !appState.hasAccessibility {
