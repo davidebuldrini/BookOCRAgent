@@ -3,6 +3,8 @@ import Foundation
 import UniformTypeIdentifiers
 
 enum TextJoiner {
+    static let pageSeparator = "----------------------"
+
     enum Boundary {
         case dehyphenate
         case space
@@ -19,34 +21,20 @@ enum TextJoiner {
         return .paragraphBreak
     }
 
-    static func append(previous: String, body: String) -> String {
-        guard !previous.isEmpty else { return body }
-
-        switch boundary(previous: previous, next: body) {
-        case .dehyphenate:
-            var trimmed = previous
-            if trimmed.hasSuffix("-") {
-                trimmed.removeLast()
-            }
-            return trimmed + body
-        case .space:
-            return previous + " " + body
-        case .paragraphBreak:
-            return previous + "\n\n" + body
-        }
+    static func pageSeparatorLabel(pageNumber: Int) -> String {
+        pageSeparator + " page \(pageNumber)"
     }
 
-    static func bodyStartIndex(previous: String, body: String) -> Int {
-        guard !previous.isEmpty else { return 0 }
+    static func appendPage(previous: String, body: String, pageNumber: Int) -> String {
+        guard !previous.isEmpty else { return body }
+        let separator = pageSeparatorLabel(pageNumber: pageNumber)
+        return previous + "\n\n" + separator + "\n\n" + body
+    }
 
-        switch boundary(previous: previous, next: body) {
-        case .dehyphenate:
-            return previous.count - 1
-        case .space:
-            return previous.count + 1
-        case .paragraphBreak:
-            return previous.count + 2
-        }
+    static func pageBodyStartIndex(previous: String, pageNumber: Int) -> Int {
+        guard !previous.isEmpty else { return 0 }
+        let separator = pageSeparatorLabel(pageNumber: pageNumber)
+        return previous.count + 2 + separator.count + 2
     }
 }
 
@@ -75,7 +63,8 @@ final class ScanTextSession: ObservableObject {
 
         guard !body.isEmpty else { return false }
 
-        text = TextJoiner.append(previous: text, body: body)
+        let pageNumber = pageCount + 1
+        text = TextJoiner.appendPage(previous: text, body: body, pageNumber: pageNumber)
         pageCount += 1
         return true
     }

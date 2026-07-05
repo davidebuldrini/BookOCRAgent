@@ -245,7 +245,8 @@ final class PageLoopController: ObservableObject {
                 linkedItems = Self.linkItemsToSession(
                     bodyItems,
                     previousText: previousText,
-                    pageBody: pageBody
+                    pageBody: pageBody,
+                    pageNumber: savedPageCount
                 )
             }
         }
@@ -415,28 +416,17 @@ final class PageLoopController: ObservableObject {
     private static func linkItemsToSession(
         _ items: [VisionDebugItem],
         previousText: String,
-        pageBody: String
+        pageBody: String,
+        pageNumber: Int
     ) -> [VisionDebugItem] {
         guard !pageBody.isEmpty else { return items }
 
-        let bodyStart = TextJoiner.bodyStartIndex(previous: previousText, body: pageBody)
-        var linked = items.map { item -> VisionDebugItem in
+        let bodyStart = TextJoiner.pageBodyStartIndex(previous: previousText, pageNumber: pageNumber)
+        return items.map { item -> VisionDebugItem in
             guard let range = item.textRange else { return item }
             return item.withTextRange(
                 NSRange(location: bodyStart + range.location, length: range.length)
             )
         }
-
-        if !previousText.isEmpty,
-           TextJoiner.boundary(previous: previousText, next: pageBody) == .dehyphenate,
-           let first = linked.first,
-           let range = first.textRange,
-           range.location > 0 {
-            linked[0] = first.withTextRange(
-                NSRange(location: range.location - 1, length: range.length + 1)
-            )
-        }
-
-        return linked
     }
 }
