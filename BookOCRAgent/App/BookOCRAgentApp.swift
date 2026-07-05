@@ -55,7 +55,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             )
             button.toolTip = "BookOCR"
             button.target = self
-            button.action = #selector(statusItemClicked)
+            button.action = #selector(statusItemClicked(_:))
+            button.sendAction(on: [.leftMouseUp, .rightMouseUp])
         }
         statusItem = item
     }
@@ -72,8 +73,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
     }
 
-    @objc private func statusItemClicked() {
-        toggleControlPanel()
+    @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
+        guard let event = NSApp.currentEvent else {
+            toggleControlPanel()
+            return
+        }
+
+        switch event.type {
+        case .rightMouseUp, .rightMouseDown:
+            let menu = NSMenu()
+            let quitItem = NSMenuItem(
+                title: "Esci",
+                action: #selector(quitApplication),
+                keyEquivalent: "q"
+            )
+            quitItem.target = self
+            menu.addItem(quitItem)
+            menu.popUp(
+                positioning: nil,
+                at: NSPoint(x: 0, y: sender.bounds.height + 4),
+                in: sender
+            )
+        default:
+            toggleControlPanel()
+        }
+    }
+
+    @objc private func quitApplication() {
+        NSApplication.shared.terminate(nil)
     }
 
     func toggleControlPanel() {
@@ -134,7 +161,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         panel.contentView = hostingView
         panel.isReleasedWhenClosed = false
         panel.delegate = self
-        panel.minSize = ControlPanelPositionStore.minSize
+        panel.minSize = ControlPanelPositionStore.toolbarMinSize
         panel.setFrame(frame, display: false)
         controlPanel = panel
         AppWindowPresenter.showChromePanel(panel, position: frame.origin, takeFocus: true)
@@ -224,6 +251,32 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Keeps the control panel above region overlays after they refresh.
     func raiseControlPanel() {
         AppWindowPresenter.raiseChromePanels([controlPanel])
+    }
+
+    func syncControlPanelLayout(editorVisible: Bool, toolbarHeight: CGFloat) {
+        guard let controlPanel else { return }
+        let width = max(controlPanel.frame.width, ControlPanelPositionStore.minSize.width)
+
+        if editorVisible {
+            controlPanel.minSize = ControlPanelPositionStore.minSize
+            if controlPanel.contentLayoutRect.height < ControlPanelPositionStore.minSize.height {
+                controlPanel.setContentSize(
+                    NSSize(width: width, height: ControlPanelPositionStore.minSize.height)
+                )
+            }
+            return
+        }
+
+        guard toolbarHeight > 0 else { return }
+
+        let compactMin = NSSize(
+            width: ControlPanelPositionStore.minSize.width,
+            height: toolbarHeight
+        )
+        controlPanel.minSize = compactMin
+        if abs(controlPanel.contentLayoutRect.height - toolbarHeight) > 1 {
+            controlPanel.setContentSize(NSSize(width: width, height: toolbarHeight))
+        }
     }
 
     var controlPanelWindow: NSPanel? { controlPanel }

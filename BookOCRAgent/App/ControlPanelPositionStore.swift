@@ -7,7 +7,9 @@ enum ControlPanelPositionStore {
     private static let legacyScanTextFrameKey = "com.bookocragent.scanTextPanelFrame"
 
     static let minSize = NSSize(width: 280, height: 400)
+    static let toolbarMinSize = NSSize(width: 280, height: 220)
     static let defaultSize = NSSize(width: 420, height: 560)
+    static let optionsWidth: CGFloat = 280
 
     static func savedFrame() -> NSRect? {
         if let frame = frameFromUserDefaults(key: frameKey) {

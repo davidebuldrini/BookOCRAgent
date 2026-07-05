@@ -38,20 +38,17 @@ struct VisionDebugItem: Identifiable, Sendable {
 final class VisionDebugSession: ObservableObject {
     @Published private(set) var items: [VisionDebugItem] = []
     @Published var boxHoveredID: UUID?
-    @Published var editorHoveredID: UUID?
 
-    var hoveredID: UUID? { editorHoveredID ?? boxHoveredID }
+    var hoveredID: UUID? { boxHoveredID }
 
     func configure(items: [VisionDebugItem]) {
         self.items = items
         boxHoveredID = nil
-        editorHoveredID = nil
     }
 
     func clear() {
         items = []
         boxHoveredID = nil
-        editorHoveredID = nil
     }
 }
 

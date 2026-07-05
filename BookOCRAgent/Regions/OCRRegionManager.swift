@@ -17,6 +17,8 @@ final class OCRRegionManager: ObservableObject {
     private var visionDebugCache: (windowFrame: CGRect, items: [VisionDebugItem])?
     private weak var profileStore: ProfileStore?
     private let focusMonitor: SourceWindowFocusMonitor
+    private var readerClickMonitor: Any?
+    private var wasReaderAppActive = false
 
     var visionDebugSessionAccess: VisionDebugSession { visionDebugSession }
 
@@ -94,6 +96,7 @@ final class OCRRegionManager: ObservableObject {
     }
 
     func hideVisionDebugBoxes(clearCache: Bool = false) {
+        stopReaderClickMonitor()
         visionDebugOverlay.close()
         visionDebugSession.clear()
         isVisionDebugVisible = false
@@ -138,6 +141,8 @@ final class OCRRegionManager: ObservableObject {
         }
         visionDebugOverlay.show(windowFrame: windowFrame, session: visionDebugSession)
         isVisionDebugVisible = true
+        syncReaderAppActiveState()
+        startReaderClickMonitor(windowFrame: windowFrame)
         raiseChromeUI()
     }
 
@@ -148,9 +153,45 @@ final class OCRRegionManager: ObservableObject {
     }
 
     private func handleFocusCheck() {
-        // Keep overlay frame in sync only while selections are shown.
+        let readerActive = isReaderAppActive()
+        let scanRunning = AppState.current?.loopController.isRunning == true
+
+        if readerActive, !wasReaderAppActive, isVisionDebugVisible, !scanRunning {
+            hideVisionDebugBoxes(clearCache: false)
+        }
+        wasReaderAppActive = readerActive
+
         if shouldShowRegionOverlays {
             refreshOverlays()
+        }
+    }
+
+    private func isReaderAppActive() -> Bool {
+        guard let readerBundle = profileStore?.profile.targetWindowBundleID else { return false }
+        return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == readerBundle
+    }
+
+    private func syncReaderAppActiveState() {
+        wasReaderAppActive = isReaderAppActive()
+    }
+
+    private func startReaderClickMonitor(windowFrame: CGRect) {
+        stopReaderClickMonitor()
+
+        readerClickMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseDown) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.isVisionDebugVisible else { return }
+                guard AppState.current?.loopController.isRunning != true else { return }
+                guard windowFrame.contains(NSEvent.mouseLocation) else { return }
+                self.hideVisionDebugBoxes(clearCache: false)
+            }
+        }
+    }
+
+    private func stopReaderClickMonitor() {
+        if let readerClickMonitor {
+            NSEvent.removeMonitor(readerClickMonitor)
+            self.readerClickMonitor = nil
         }
     }
 
