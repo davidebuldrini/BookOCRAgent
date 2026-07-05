@@ -18,7 +18,6 @@ final class OCRRegionManager: ObservableObject {
     private weak var profileStore: ProfileStore?
     private let focusMonitor: SourceWindowFocusMonitor
     private var readerClickMonitor: Any?
-    private var wasReaderAppActive = false
 
     var visionDebugSessionAccess: VisionDebugSession { visionDebugSession }
 
@@ -141,7 +140,6 @@ final class OCRRegionManager: ObservableObject {
         }
         visionDebugOverlay.show(windowFrame: windowFrame, session: visionDebugSession)
         isVisionDebugVisible = true
-        syncReaderAppActiveState()
         startReaderClickMonitor(windowFrame: windowFrame)
         raiseChromeUI()
     }
@@ -153,26 +151,19 @@ final class OCRRegionManager: ObservableObject {
     }
 
     private func handleFocusCheck() {
-        let readerActive = isReaderAppActive()
-        let scanRunning = AppState.current?.loopController.isRunning == true
-
-        if readerActive, !wasReaderAppActive, isVisionDebugVisible, !scanRunning {
-            hideVisionDebugBoxes(clearCache: false)
-        }
-        wasReaderAppActive = readerActive
-
         if shouldShowRegionOverlays {
             refreshOverlays()
         }
     }
 
-    private func isReaderAppActive() -> Bool {
-        guard let readerBundle = profileStore?.profile.targetWindowBundleID else { return false }
-        return NSWorkspace.shared.frontmostApplication?.bundleIdentifier == readerBundle
-    }
-
-    private func syncReaderAppActiveState() {
-        wasReaderAppActive = isReaderAppActive()
+    private func isMouseOverChromeUI() -> Bool {
+        let mouseLocation = NSEvent.mouseLocation
+        if let panel = AppDelegate.shared?.controlPanelWindow,
+           panel.isVisible,
+           panel.frame.contains(mouseLocation) {
+            return true
+        }
+        return false
     }
 
     private func startReaderClickMonitor(windowFrame: CGRect) {
@@ -182,7 +173,11 @@ final class OCRRegionManager: ObservableObject {
             Task { @MainActor in
                 guard let self, self.isVisionDebugVisible else { return }
                 guard AppState.current?.loopController.isRunning != true else { return }
-                guard windowFrame.contains(NSEvent.mouseLocation) else { return }
+
+                let mouseLocation = NSEvent.mouseLocation
+                guard windowFrame.contains(mouseLocation) else { return }
+                guard !self.isMouseOverChromeUI() else { return }
+
                 self.hideVisionDebugBoxes(clearCache: false)
             }
         }
