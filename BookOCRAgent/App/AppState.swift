@@ -263,6 +263,26 @@ final class AppState: ObservableObject {
         )
     }
 
+    var isScanTextPanelVisible: Bool { scanTextPanel.isVisible }
+
+    var isVisionDebugChromeVisible: Bool { regionManager.isVisionDebugChromeVisible }
+
+    func suspendAuxiliaryChrome() {
+        if scanTextPanel.isVisible {
+            scanTextPanel.hide()
+        }
+        regionManager.suspendVisionDebug()
+    }
+
+    func resumeAuxiliaryChrome(restoreScanText: Bool, restoreVisionDebug: Bool) {
+        if restoreScanText {
+            scanTextPanel.unhide()
+        }
+        if restoreVisionDebug {
+            regionManager.resumeVisionDebug()
+        }
+    }
+
     private func forwardChildUpdates() {
         profileStore.objectWillChange
             .sink { [weak self] _ in

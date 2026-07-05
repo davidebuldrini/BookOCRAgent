@@ -48,6 +48,14 @@ final class ScanTextPanelController: NSObject, NSWindowDelegate {
         self.panel = panel
     }
 
+    func hide() {
+        panel?.orderOut(nil)
+    }
+
+    func unhide() {
+        panel?.orderFrontRegardless()
+    }
+
     func raise() {
         guard let panel else { return }
         AppWindowPresenter.raiseChromePanels([panel])

@@ -18,9 +18,18 @@ struct BookOCRAgentApp: App {
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     static weak var shared: AppDelegate?
 
+    private struct ChromeSuspensionState {
+        var controlPanel: Bool
+        var scanTextPanel: Bool
+        var visionDebug: Bool
+    }
+
     private var statusItem: NSStatusItem?
     private var controlPanel: NSPanel?
     private var pendingControlPanelAppState: AppState?
+    private var workspaceObserver: NSObjectProtocol?
+    private var suspendedChrome: ChromeSuspensionState?
+    private var chromeAnchorBundleID: String?
 
     private let permissions = PermissionManager.shared
     private let controlPanelSize = NSSize(width: 300, height: 280)
@@ -29,8 +38,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         AppDelegate.shared = self
         NSApp.setActivationPolicy(.accessory)
         installStatusItem()
+        registerWorkspaceObserver()
         prefetchIfPermitted()
-        presentControlPanelWhenReady()
     }
 
     func applicationDidBecomeActive(_ notification: Notification) {
@@ -53,6 +62,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         statusItem = item
     }
 
+    private func registerWorkspaceObserver() {
+        workspaceObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.handleWorkspaceActivation()
+            }
+        }
+    }
+
     @objc private func statusItemClicked() {
         toggleControlPanel()
     }
@@ -70,23 +91,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     func hideControlPanel() {
         controlPanel?.orderOut(nil)
         AppState.current?.regionManager.setSelectionsVisible(false)
-    }
-
-    private func presentControlPanelWhenReady() {
-        if let appState = AppState.current {
-            showControlPanel(appState: appState)
-            return
-        }
-
-        Task { @MainActor in
-            for _ in 0..<20 {
-                if let appState = AppState.current {
-                    showControlPanel(appState: appState)
-                    return
-                }
-                try? await Task.sleep(nanoseconds: 50_000_000)
-            }
-        }
+        suspendedChrome = nil
+        chromeAnchorBundleID = nil
     }
 
     private func prefetchIfPermitted() {
@@ -100,6 +106,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func showControlPanel(appState: AppState, activate: Bool = false) {
         pendingControlPanelAppState = appState
+        updateChromeAnchorBundleID()
+
+        if suspendedChrome != nil, isReaderContextValid() {
+            resumeAllChrome()
+            return
+        }
 
         if let controlPanel {
             if !controlPanel.isVisible {
@@ -137,6 +149,91 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         controlPanel = panel
         AppWindowPresenter.showChromePanel(panel, position: sizedFrame.origin, takeFocus: true)
         appState.regionManager.setSelectionsVisible(true)
+    }
+
+    private func updateChromeAnchorBundleID() {
+        chromeAnchorBundleID = AppState.current?.profileStore.profile.targetWindowBundleID
+            ?? NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+    }
+
+    private func isReaderContextValid() -> Bool {
+        let frontmost = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
+        let ourBundle = Bundle.main.bundleIdentifier
+        if frontmost == ourBundle { return true }
+        if let anchor = chromeAnchorBundleID, frontmost == anchor { return true }
+        if let target = AppState.current?.profileStore.profile.targetWindowBundleID,
+           frontmost == target {
+            return true
+        }
+        return false
+    }
+
+    private func hasVisibleChrome() -> Bool {
+        let appState = AppState.current
+        return (controlPanel?.isVisible == true)
+            || (appState?.isScanTextPanelVisible == true)
+            || (appState?.isVisionDebugChromeVisible == true)
+    }
+
+    private func handleWorkspaceActivation() {
+        if isReaderContextValid() {
+            if suspendedChrome != nil {
+                resumeAllChrome()
+            }
+            syncSelectionsWithControlPanelKey()
+            return
+        }
+
+        if suspendedChrome == nil, hasVisibleChrome() {
+            suspendAllChrome()
+        }
+    }
+
+    private func syncSelectionsWithControlPanelKey() {
+        guard controlPanel?.isVisible == true else {
+            AppState.current?.regionManager.setSelectionsVisible(false)
+            return
+        }
+        let visible = controlPanel?.isKeyWindow == true
+        AppState.current?.regionManager.setSelectionsVisible(visible)
+    }
+
+    private func suspendAllChrome() {
+        guard suspendedChrome == nil else { return }
+
+        let appState = AppState.current
+        let state = ChromeSuspensionState(
+            controlPanel: controlPanel?.isVisible == true,
+            scanTextPanel: appState?.isScanTextPanelVisible == true,
+            visionDebug: appState?.isVisionDebugChromeVisible == true
+        )
+
+        guard state.controlPanel || state.scanTextPanel || state.visionDebug else { return }
+
+        suspendedChrome = state
+
+        if state.controlPanel {
+            controlPanel?.orderOut(nil)
+            appState?.regionManager.setSelectionsVisible(false)
+        }
+        appState?.suspendAuxiliaryChrome()
+    }
+
+    private func resumeAllChrome() {
+        guard let state = suspendedChrome else { return }
+        guard let appState = AppState.current else { return }
+
+        suspendedChrome = nil
+
+        if state.controlPanel, let controlPanel {
+            AppWindowPresenter.showChromePanel(controlPanel, takeFocus: false)
+            syncSelectionsWithControlPanelKey()
+        }
+
+        appState.resumeAuxiliaryChrome(
+            restoreScanText: state.scanTextPanel,
+            restoreVisionDebug: state.visionDebug
+        )
     }
 
     /// Keeps the control panel above region overlays after they refresh.
@@ -203,12 +300,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     func windowDidBecomeKey(_ notification: Notification) {
         guard let panel = notification.object as? NSPanel, panel === controlPanel else { return }
-        AppState.current?.regionManager.setSelectionsVisible(true)
+        syncSelectionsWithControlPanelKey()
     }
 
     func windowDidResignKey(_ notification: Notification) {
         guard let panel = notification.object as? NSPanel, panel === controlPanel else { return }
-        AppState.current?.regionManager.setSelectionsVisible(false)
+        syncSelectionsWithControlPanelKey()
     }
 
 }

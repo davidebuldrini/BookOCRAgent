@@ -108,6 +108,24 @@ final class OCRRegionManager: ObservableObject {
         }
     }
 
+    var isVisionDebugChromeVisible: Bool {
+        isVisionDebugVisible
+            && (visionDebugOverlay.isVisible || visionDebugPreview.isVisible)
+    }
+
+    func suspendVisionDebug() {
+        guard isVisionDebugVisible else { return }
+        visionDebugOverlay.hide()
+        visionDebugPreview.hide()
+    }
+
+    func resumeVisionDebug() {
+        guard isVisionDebugVisible, visionDebugCache != nil else { return }
+        visionDebugOverlay.unhide()
+        visionDebugPreview.unhide()
+        raiseChromeUI()
+    }
+
     func restartFocusMonitorIfNeeded() {
         guard let profile = profileStore?.profile,
               let windowID = profile.targetWindowID else {

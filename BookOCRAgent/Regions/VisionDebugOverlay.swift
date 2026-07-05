@@ -49,7 +49,15 @@ final class VisionDebugOverlayController {
     /// Se true, il mouse è sulla preview: non azzerare l'hover del box.
     var isMouseOverPreview: (() -> Bool)?
 
-    var isVisible: Bool { panel != nil }
+    var isVisible: Bool { panel?.isVisible == true }
+
+    func hide() {
+        panel?.orderOut(nil)
+    }
+
+    func unhide() {
+        panel?.orderFrontRegardless()
+    }
 
     func show(windowFrame: CGRect, session: VisionDebugSession) {
         close()
