@@ -4,7 +4,6 @@ import SwiftUI
 struct AutoScrollTextEditor: NSViewRepresentable {
     @Binding var text: String
     var pageCount: Int
-    var isScanning: Bool
 
     func makeCoordinator() -> Coordinator {
         Coordinator(text: $text)
@@ -50,9 +49,13 @@ struct AutoScrollTextEditor: NSViewRepresentable {
             context.coordinator.isUpdatingFromSwiftUI = false
         }
 
-        if isScanning, context.coordinator.lastSeenPageCount != pageCount {
+        if pageCount > context.coordinator.lastSeenPageCount {
             context.coordinator.lastSeenPageCount = pageCount
-            textView.scrollToEndOfDocument(nil)
+            DispatchQueue.main.async {
+                textView.scrollToEndOfDocument(nil)
+            }
+        } else if pageCount < context.coordinator.lastSeenPageCount {
+            context.coordinator.lastSeenPageCount = pageCount
         }
     }
 

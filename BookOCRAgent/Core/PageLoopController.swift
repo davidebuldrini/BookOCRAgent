@@ -16,6 +16,7 @@ final class PageLoopController: ObservableObject {
     private let endDetector = EndDetector()
 
     private var loopTask: Task<Void, Never>?
+    private var stepNeedsPageTurnBeforeScan = false
     weak var textSession: ScanTextSession?
 
     var onScan: ((CGRect, [OCRRegion]) -> Void)?
@@ -52,6 +53,7 @@ final class PageLoopController: ObservableObject {
         if !hasOpenSession {
             endDetector.reset()
             savedPageCount = textSession?.pageCount ?? 0
+            stepNeedsPageTurnBeforeScan = false
         }
 
         loopTask = Task { [weak self] in
@@ -68,6 +70,7 @@ final class PageLoopController: ObservableObject {
     func resetPageTracking() {
         endDetector.reset()
         savedPageCount = 0
+        stepNeedsPageTurnBeforeScan = false
     }
 
     func reportIdleError(_ message: String) {
@@ -91,7 +94,7 @@ final class PageLoopController: ObservableObject {
             switch mode {
             case .continuous:
                 while !Task.isCancelled {
-                    let result = try await processOnePage(profile: profile)
+                    let result = try await processOnePage(profile: profile, mode: .continuous)
                     switch result {
                     case .continueLoop:
                         continue
@@ -106,7 +109,7 @@ final class PageLoopController: ObservableObject {
                     handleLoopInterruption()
                 }
             case .singleStep:
-                let result = try await processOnePage(profile: profile)
+                let result = try await processOnePage(profile: profile, mode: .singleStep)
                 switch result {
                 case .continueLoop:
                     isRunning = false
@@ -143,8 +146,14 @@ final class PageLoopController: ObservableObject {
         hasOpenSession = true
     }
 
-    private func processOnePage(profile: ReaderProfile) async throws -> PageCycleResult {
+    private func processOnePage(profile: ReaderProfile, mode: RunMode) async throws -> PageCycleResult {
         let window = try await windowResolver.resolve(profile: profile)
+
+        if mode == .singleStep, stepNeedsPageTurnBeforeScan {
+            state = .turningPage
+            try await performPageTurn(profile: profile, window: window)
+            if Task.isCancelled { return .cancelled }
+        }
 
         state = .capturing
         onScan?(window.frame, profile.sortedRegions)
@@ -178,7 +187,8 @@ final class PageLoopController: ObservableObject {
         state = .savingPage
         let pageText = regionTexts.joined(separator: "\n\n")
 
-        switch endDetector.recordPage(pageText) {
+        let pageObservation = endDetector.recordPage(pageText)
+        switch pageObservation {
         case .end(let reason):
             finish(reason: reasonDescription(reason))
             return .finished
@@ -192,17 +202,29 @@ final class PageLoopController: ObservableObject {
             if textSession?.appendPage(regionTexts: regionTexts) == true {
                 savedPageCount = textSession?.pageCount ?? savedPageCount
             }
-            state = .turningPage
         }
 
-        await ensureTargetWindowFrontmost(window)
-        try keySimulator.pressKey(profile.pageTurnKey)
-
-        let pageTurnDelay = UInt64(profile.pageTurnDelayMs) * 1_000_000
-        try await Task.sleep(nanoseconds: pageTurnDelay)
+        switch mode {
+        case .continuous:
+            if case .newPage = pageObservation {
+                state = .turningPage
+            }
+            try await performPageTurn(profile: profile, window: window)
+        case .singleStep:
+            if case .newPage = pageObservation {
+                stepNeedsPageTurnBeforeScan = true
+            }
+        }
 
         if Task.isCancelled { return .cancelled }
         return .continueLoop
+    }
+
+    private func performPageTurn(profile: ReaderProfile, window: WindowInfo) async throws {
+        await ensureTargetWindowFrontmost(window)
+        try keySimulator.pressKey(profile.pageTurnKey)
+        let pageTurnDelay = UInt64(profile.pageTurnDelayMs) * 1_000_000
+        try await Task.sleep(nanoseconds: pageTurnDelay)
     }
 
     private func ensureTargetWindowFrontmost(_ window: WindowInfo) async {
@@ -244,6 +266,7 @@ final class PageLoopController: ObservableObject {
 
     private func closeSession() {
         hasOpenSession = false
+        stepNeedsPageTurnBeforeScan = false
     }
 
     private func reasonDescription(_ reason: EndReason) -> String {

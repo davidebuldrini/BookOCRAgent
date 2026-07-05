@@ -29,7 +29,7 @@ struct ControlPanelView: View {
                             .frame(width: 28, height: 22)
                     }
                     .disabled(!appState.canStep)
-                    .help("Scansione step by step")
+                    .help("Scansiona pagina corrente; le pressioni successive girano pagina e scansionano")
 
                     Divider()
                         .frame(height: 18)
@@ -145,8 +145,7 @@ struct ControlPanelView: View {
                     get: { appState.scanTextSession.text },
                     set: { appState.scanTextSession.text = $0 }
                 ),
-                pageCount: appState.scanTextSession.pageCount,
-                isScanning: appState.loopController.isRunning
+                pageCount: appState.scanTextSession.pageCount
             )
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
