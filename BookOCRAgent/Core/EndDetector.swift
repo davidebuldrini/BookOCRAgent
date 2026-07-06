@@ -3,7 +3,6 @@ import Foundation
 enum EndReason: Equatable {
     case duplicatePage
     case maxPagesReached
-    case windowClosed
 }
 
 enum PageObservation: Equatable {

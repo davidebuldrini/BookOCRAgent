@@ -4,8 +4,12 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 if ! command -v xcodegen &>/dev/null; then
-  echo "XcodeGen non trovato. Installa con: brew install xcodegen"
+  echo "XcodeGen not found. Install with: brew install xcodegen"
   exit 1
+fi
+
+if [[ ! -f local.yml ]] || ! grep -q 'DEVELOPMENT_TEAM:' local.yml 2>/dev/null; then
+  echo "Tip: cp local.yml.example local.yml and set your Apple Team ID for stable code signing."
 fi
 
 xcodegen generate
@@ -21,6 +25,6 @@ APP_PATH=$(find ~/Library/Developer/Xcode/DerivedData -name 'BookOCRAgent.app' -
 
 if [[ -n "$APP_PATH" ]]; then
   echo ""
-  echo "Build completata: $APP_PATH"
-  echo "Per avviare: open \"$APP_PATH\""
+  echo "Build complete: $APP_PATH"
+  echo "To launch: open \"$APP_PATH\""
 fi

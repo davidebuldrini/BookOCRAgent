@@ -1,66 +1,89 @@
 # BookOCR Agent
 
-App macOS menu bar per OCR automatico di libri multi-colonna con voltapagina.
+macOS menu bar app for automatic OCR of multi-column books with page turning.
 
-## Requisiti
+## Requirements
 
-- macOS 14.0 (Sonoma) o superiore
+- macOS 14.0 (Sonoma) or later
 - Xcode 15+
-- Permessi: **Registrazione schermo** (all'avvio) e **Accessibilità** (al primo Avvia)
+- Permissions: **Screen Recording** (at launch) and **Accessibility** (on first Start)
 
 ## Build
 
 ```bash
-# Con XcodeGen (consigliato)
 brew install xcodegen
-cd ~/Documents/BookOCRAgent
-xcodegen generate
-xcodebuild -scheme BookOCRAgent -configuration Debug build
-
-# Oppure apri BookOCRAgent.xcodeproj in Xcode
-open BookOCRAgent.xcodeproj
+cd BookOCRAgent
+cp local.yml.example local.yml   # set your Apple Team ID (see below)
+./build.sh Debug
 ```
 
-## Utilizzo
+Or open `BookOCRAgent.xcodeproj` in Xcode after running `xcodegen generate`.
 
-1. **Primo avvio** — se manca la Registrazione schermo, compare una guida per abilitarla in Impostazioni (come WordLasso)
-2. Porta in primo piano l'app lettore (es. Kindle, Preview, Books)
-3. C'è già una selezione OCR di default: passa il mouse sul pannello controlli o sulla regione per mostrarla e, se serve, spostala o ridimensionala
-4. **Opzioni...** — tasto voltapagina e attesa post-voltapagina
-5. Clicca **Avvia** — al primo utilizzo chiede **Accessibilità** per il voltapagina automatico
-6. **Stop** — interrompe il loop
+## Code signing (local development)
+
+TCC permissions (Screen Recording, Accessibility) are tied to the app signature. Ad-hoc signing resets them on every rebuild. Use a stable development signature:
+
+1. `cp local.yml.example local.yml`
+2. Set `DEVELOPMENT_TEAM` to your Apple Team ID (Xcode → Settings → Accounts)
+3. `xcodegen generate && ./build.sh`
+
+`local.yml` is gitignored and never committed.
+
+After `xcodegen generate`, `BookOCRAgent.xcodeproj/project.pbxproj` may contain your team ID locally — do not commit those lines when publishing the repo.
+
+## Usage
+
+1. **First launch** — if Screen Recording is missing, the control panel guides you to System Settings
+2. Bring your reader app to the front (e.g. Kindle, Preview, Books)
+3. A default OCR region is already set: hover the control panel or region to show it; drag or resize as needed
+4. **Options** — page-turn key and post-turn delay
+5. Click **Start** — Accessibility is required on first use for automatic page turns
+6. **Pause** — stops the scan loop
 
 ## Output
 
-File Markdown in `~/Documents/BookOCR/` con il testo riconosciuto nella selezione OCR.
+Recognized text accumulates in the control panel editor. Click **Save** to write a plain-text `.txt` file via the system save dialog (suggested name based on the reader window title).
 
-## Permessi
+## Permissions
 
-### Registrazione schermo (all'avvio)
+### Screen Recording (at launch)
 
-BookOCR verifica il permesso tramite ScreenCaptureKit. Se non è attivo, mostra una finestra con:
-- **Apri Impostazioni di Sistema** → Privacy e sicurezza › Registrazione schermo
-- **Ho abilitato – Verifica** per ricontrollare
+BookOCR checks permission via ScreenCaptureKit. If not granted, use **Enable Screen Recording...** in the control panel, then verify in:
 
-Puoi riaprire la guida da **Permessi schermo...** nel menu.
+System Settings → Privacy & Security → Screen Recording → BookOCRAgent
 
-### Accessibilità (al primo Avvia)
+### Accessibility (on first Start)
 
-Necessaria per inviare il tasto di voltapagina. Viene richiesta solo quando clicchi **Avvia**, non all'avvio dell'app.
+Required to send the page-turn key to the reader app. Requested only when you click **Start**, not at app launch.
 
-In Impostazioni di Sistema verifica:
-- Privacy e sicurezza → Registrazione schermo → BookOCRAgent
-- Privacy e sicurezza → Accessibilità → BookOCRAgent
+System Settings → Privacy & Security → Accessibility → BookOCRAgent
 
-Riavvia l'app dopo aver concesso i permessi manualmente in Impostazioni.
+Restart the app after granting permissions manually in System Settings.
 
-## Firma e notarizzazione (distribuzione personale)
+## Security model
+
+BookOCR is a local-only utility:
+
+- **No network** — no telemetry, analytics, or remote APIs
+- **On-device OCR** — Apple Vision processes captured pixels locally
+- **Screen capture** — captures only the selected reader window via ScreenCaptureKit
+- **Synthetic keystrokes** — sends the configured page-turn key to the frontmost reader app (requires Accessibility)
+- **No sandbox** — required for `CGEvent.post`; see `BookOCRAgent.entitlements`
+- **Data storage** — profile settings in UserDefaults; scan text stays in memory until you save
+
+Grant only the permissions you need. Review the source before building if you are security-conscious.
+
+## Release signing and notarization
 
 ```bash
-codesign --force --deep --sign "Developer ID Application: YOUR NAME" \
-  --entitlements BookOCRAgent/BookOCRAgent.entitlements \
-  build/Release/BookOCRAgent.app
+./build.sh Release
+SIGN_IDENTITY="Developer ID Application: YOUR NAME" ./scripts/sign.sh
 
+# Notarize (requires notarytool keychain profile)
 xcrun notarytool submit BookOCRAgent.zip --keychain-profile "notary" --wait
 xcrun stapler staple BookOCRAgent.app
 ```
+
+## License
+
+MIT — see [LICENSE](LICENSE).

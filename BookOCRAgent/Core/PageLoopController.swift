@@ -372,7 +372,6 @@ final class PageLoopController: ObservableObject {
         switch reason {
         case .duplicatePage: return "Duplicate page detected."
         case .maxPagesReached: return "Page limit reached."
-        case .windowClosed: return "Window closed."
         }
     }
 

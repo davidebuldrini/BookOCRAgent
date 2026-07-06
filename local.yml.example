@@ -1,0 +1,5 @@
+# Copy to local.yml (gitignored) and set your Apple Team ID.
+# Xcode → Settings → Accounts → your team → Team ID
+settings:
+  base:
+    DEVELOPMENT_TEAM: YOUR_TEAM_ID

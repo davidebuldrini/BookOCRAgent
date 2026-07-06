@@ -67,7 +67,7 @@ struct ReaderProfile: Codable {
         self.targetWindowTitle = targetWindowTitle
         self.regions = regions
         self.pageTurnKey = pageTurnKey
-        self.pageTurnDelayMs = pageTurnDelayMs
+        self.pageTurnDelayMs = Self.clampedPageTurnDelayMs(pageTurnDelayMs)
         self.minimumTextHeight = Self.clampedMinimumTextHeight(minimumTextHeight)
     }
 
@@ -78,7 +78,9 @@ struct ReaderProfile: Codable {
         targetWindowTitle = try container.decodeIfPresent(String.self, forKey: .targetWindowTitle)
         regions = try container.decode([OCRRegion].self, forKey: .regions)
         pageTurnKey = try container.decode(KeyBinding.self, forKey: .pageTurnKey)
-        pageTurnDelayMs = try container.decode(Int.self, forKey: .pageTurnDelayMs)
+        pageTurnDelayMs = Self.clampedPageTurnDelayMs(
+            try container.decode(Int.self, forKey: .pageTurnDelayMs)
+        )
 
         if let height = try container.decodeIfPresent(Double.self, forKey: .minimumTextHeight) {
             minimumTextHeight = Self.clampedMinimumTextHeight(height)
@@ -102,6 +104,10 @@ struct ReaderProfile: Codable {
 
     static func clampedMinimumTextHeight(_ value: Double) -> Double {
         min(max(value, 0), 1)
+    }
+
+    static func clampedPageTurnDelayMs(_ value: Int) -> Int {
+        min(max(value, 0), 60_000)
     }
 
     /// Maps legacy `ocrSensitivity` (0...1) to `minimumTextHeight`.

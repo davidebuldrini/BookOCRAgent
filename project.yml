@@ -5,17 +5,20 @@ options:
     macOS: "14.0"
   createIntermediateGroups: true
 
+include:
+  - path: local.yml
+    optional: true
+
 settings:
   base:
     SWIFT_VERSION: "5.9"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     CODE_SIGN_ENTITLEMENTS: BookOCRAgent/BookOCRAgent.entitlements
     INFOPLIST_FILE: BookOCRAgent/Info.plist
-    # Firma stabile: i permessi TCC (Registrazione schermo, Accessibilità)
-    # sono legati alla firma; con firma ad-hoc cambiano a ogni build.
+    # Stable signing keeps TCC permissions (Screen Recording, Accessibility) across rebuilds.
+    # Set DEVELOPMENT_TEAM in local.yml (see local.yml.example).
     CODE_SIGN_STYLE: Automatic
     CODE_SIGN_IDENTITY: "Apple Development"
-    DEVELOPMENT_TEAM: FAF7J27UQA
     ENABLE_HARDENED_RUNTIME: YES
     CURRENT_PROJECT_VERSION: 1
     MARKETING_VERSION: 1.0

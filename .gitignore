@@ -3,3 +3,6 @@ build/
 DerivedData/
 *.xcuserstate
 xcuserdata/
+local.yml
+*.xcresult
+.swiftpm/

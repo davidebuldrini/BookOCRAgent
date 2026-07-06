@@ -50,7 +50,7 @@ struct OptionsView: View {
                     Text("Post page-turn delay")
                         .font(.caption)
                     Spacer()
-                    TextField("", value: $profileStore.profile.pageTurnDelayMs, format: .number)
+                    TextField("", value: pageTurnDelayBinding, format: .number)
                         .frame(width: 52)
                         .multilineTextAlignment(.trailing)
                         .controlSize(.small)
@@ -80,6 +80,16 @@ struct OptionsView: View {
         Binding(
             get: { profileStore.profile.pageTurnKey },
             set: { profileStore.profile.pageTurnKey = $0 }
+        )
+    }
+
+    private var pageTurnDelayBinding: Binding<Int> {
+        Binding(
+            get: { profileStore.profile.pageTurnDelayMs },
+            set: {
+                profileStore.profile.pageTurnDelayMs =
+                    ReaderProfile.clampedPageTurnDelayMs($0)
+            }
         )
     }
 }
