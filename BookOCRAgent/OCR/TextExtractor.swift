@@ -7,7 +7,7 @@ enum TextExtractorError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noTextFound: return "Nessun testo riconosciuto nell'area."
+        case .noTextFound: return "No text recognized in the area."
         }
     }
 }

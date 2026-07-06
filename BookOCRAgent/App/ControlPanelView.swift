@@ -65,8 +65,8 @@ struct ControlPanelView: View {
                 .disabled(!appState.canToggleScan)
                 .help(
                     appState.loopController.isRunning
-                        ? "Metti in pausa"
-                        : "Avvia o riprendi scansione"
+                        ? "Pause"
+                        : "Start or resume scanning"
                 )
 
                 Button {
@@ -76,7 +76,7 @@ struct ControlPanelView: View {
                         .frame(width: 28, height: 22)
                 }
                 .disabled(!appState.canStep)
-                .help("Scansiona pagina corrente; le pressioni successive girano pagina e scansionano")
+                .help("Scan current page; further presses turn the page and scan")
 
                 Divider()
                     .frame(height: 18)
@@ -97,7 +97,7 @@ struct ControlPanelView: View {
                     Image(systemName: "internaldrive.fill")
                         .frame(width: 28, height: 22)
                 }
-                .help("Salva...")
+                .help("Save...")
 
                 Spacer()
 
@@ -119,14 +119,14 @@ struct ControlPanelView: View {
             if !appState.hasScreenRecording || !appState.hasAccessibility {
                 VStack(alignment: .leading, spacing: 6) {
                     if !appState.hasScreenRecording {
-                        Button("Abilita registrazione schermo...") {
+                        Button("Enable Screen Recording...") {
                             appState.openScreenRecordingSettings()
                         }
                         .controlSize(.small)
                     }
 
                     if !appState.hasAccessibility {
-                        Button("Abilita accessibilità...") {
+                        Button("Enable Accessibility...") {
                             appState.openAccessibilitySettings()
                         }
                         .controlSize(.small)
@@ -139,7 +139,7 @@ struct ControlPanelView: View {
                     showingOptions.toggle()
                 } label: {
                     HStack(spacing: 4) {
-                        Text(showingOptions ? "Nascondi opzioni" : "Opzioni")
+                        Text(showingOptions ? "Hide options" : "Options")
                         Image(systemName: "chevron.down")
                             .rotationEffect(.degrees(showingOptions ? 180 : 0))
                             .font(.caption2)
@@ -183,7 +183,7 @@ struct ControlPanelView: View {
 
     private var pageCountLabel: String {
         appState.scanTextSession.pageCount == 1
-            ? "1 pagina"
-            : "\(appState.scanTextSession.pageCount) pagine"
+            ? "1 page"
+            : "\(appState.scanTextSession.pageCount) pages"
     }
 }

@@ -118,8 +118,8 @@ final class PageLoopController: ObservableObject {
                     let count = textSession?.pageCount ?? savedPageCount
                     state = .message(
                         count == 1
-                            ? "Pagina scansionata."
-                            : "Pagina scansionata. (\(count) pagine)"
+                            ? "Page scanned."
+                            : "Page scanned. (\(count) pages)"
                     )
                 case .finished:
                     return
@@ -130,11 +130,11 @@ final class PageLoopController: ObservableObject {
         } catch is CancellationError {
             handleLoopInterruption()
         } catch WindowResolverError.windowNotFound {
-            finish(reason: "Finestra target non trovata.")
+            finish(reason: "Target window not found.")
         } catch KeySimulatorError.permissionDenied {
             isRunning = false
             closeSession()
-            state = .error("Permesso Accessibilità mancante. Abilita i permessi nel pannello controlli.")
+            state = .error("Accessibility permission missing. Enable permissions in the control panel.")
         } catch {
             state = .error(error.localizedDescription)
             isRunning = false
@@ -370,9 +370,9 @@ final class PageLoopController: ObservableObject {
 
     private func reasonDescription(_ reason: EndReason) -> String {
         switch reason {
-        case .duplicatePage: return "Pagina duplicata rilevata."
-        case .maxPagesReached: return "Limite pagine raggiunto."
-        case .windowClosed: return "Finestra chiusa."
+        case .duplicatePage: return "Duplicate page detected."
+        case .maxPagesReached: return "Page limit reached."
+        case .windowClosed: return "Window closed."
         }
     }
 

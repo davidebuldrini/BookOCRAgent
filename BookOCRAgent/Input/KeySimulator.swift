@@ -8,8 +8,8 @@ enum KeySimulatorError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .permissionDenied: return "Permesso Accessibilità mancante."
-        case .postFailed: return "Invio tasto fallito."
+        case .permissionDenied: return "Accessibility permission missing."
+        case .postFailed: return "Key press failed."
         }
     }
 }

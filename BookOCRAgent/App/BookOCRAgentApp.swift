@@ -83,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         case .rightMouseUp, .rightMouseDown:
             let menu = NSMenu()
             let quitItem = NSMenuItem(
-                title: "Esci",
+                title: "Quit",
                 action: #selector(quitApplication),
                 keyEquivalent: "q"
             )

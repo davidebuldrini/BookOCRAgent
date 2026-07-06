@@ -13,7 +13,7 @@ struct OptionsView: View {
                     .foregroundStyle(.secondary)
 
                 HStack {
-                    Text("Altezza minima testo")
+                    Text("Minimum text height")
                         .font(.caption)
                     Spacer()
                     Text(minimumTextHeightLabel)
@@ -25,14 +25,14 @@ struct OptionsView: View {
                 MacSlider(value: minimumTextHeightBinding, in: 0...1)
                     .frame(height: 18)
                     .disabled(isRunning)
-                    .help("Valori più bassi rilevano testo più piccolo")
+                    .help("Lower values detect smaller text")
             }
 
             VStack(alignment: .leading, spacing: 4) {
-                Text("Voltapagina")
+                Text("Page turn")
                     .font(.caption)
                     .foregroundStyle(.secondary)
-                Picker("Tasto voltapagina", selection: pageTurnKeyBinding) {
+                Picker("Page-turn key", selection: pageTurnKeyBinding) {
                     ForEach(KeyBinding.presets, id: \.self) { binding in
                         Text(binding.displayName).tag(binding)
                     }
@@ -42,12 +42,12 @@ struct OptionsView: View {
             }
 
             VStack(alignment: .leading, spacing: 6) {
-                Text("Tempi")
+                Text("Timing")
                     .font(.caption)
                     .foregroundStyle(.secondary)
 
                 HStack {
-                    Text("Attesa post-voltapagina")
+                    Text("Post page-turn delay")
                         .font(.caption)
                     Spacer()
                     TextField("", value: $profileStore.profile.pageTurnDelayMs, format: .number)

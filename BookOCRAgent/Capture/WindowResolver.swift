@@ -12,7 +12,7 @@ struct WindowInfo: Identifiable, Equatable {
 
     var displayName: String {
         if title.isEmpty {
-            return bundleID ?? "Finestra \(id)"
+            return bundleID ?? "Window \(id)"
         }
         return title
     }
@@ -26,10 +26,10 @@ enum WindowResolverError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .noWindows: return "Nessuna finestra disponibile."
-        case .windowNotFound: return "Finestra target non trovata."
-        case .permissionDenied: return "Permesso Registrazione schermo mancante."
-        case .noFrontmostWindow: return "Nessuna finestra attiva trovata."
+        case .noWindows: return "No windows available."
+        case .windowNotFound: return "Target window not found."
+        case .permissionDenied: return "Screen Recording permission missing."
+        case .noFrontmostWindow: return "No active window found."
         }
     }
 }

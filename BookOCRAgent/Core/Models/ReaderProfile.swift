@@ -136,23 +136,23 @@ enum LoopState: Equatable {
     var statusText: String {
         switch self {
         case .idle:
-            return "Inattivo"
+            return "Idle"
         case .capturing:
-            return "Cattura schermo..."
+            return "Capturing screen..."
         case .scanningRegion(let index, let total):
-            return "Scansione colonna \(index)/\(total)"
+            return "Scanning column \(index)/\(total)"
         case .savingPage:
-            return "Aggiunta testo..."
+            return "Appending text..."
         case .turningPage:
-            return "Voltapagina..."
+            return "Turning page..."
         case .retryingPageTurn(let attempt, let maxAttempts):
-            return "Pagina non girata, ritento (\(attempt)/\(maxAttempts))"
+            return "Page did not turn, retrying (\(attempt)/\(maxAttempts))"
         case .paused:
-            return "In pausa"
+            return "Paused"
         case .finished(let reason):
-            return "Fine: \(reason)"
+            return "Finished: \(reason)"
         case .error(let message):
-            return "Errore: \(message)"
+            return "Error: \(message)"
         case .message(let message):
             return message
         }

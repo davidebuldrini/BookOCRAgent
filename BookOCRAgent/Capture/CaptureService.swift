@@ -8,8 +8,8 @@ enum CaptureError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .captureFailed: return "Cattura schermo fallita."
-        case .invalidCrop: return "Area di ritaglio non valida."
+        case .captureFailed: return "Screen capture failed."
+        case .invalidCrop: return "Invalid crop area."
         }
     }
 }

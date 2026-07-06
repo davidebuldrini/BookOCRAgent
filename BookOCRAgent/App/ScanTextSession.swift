@@ -93,7 +93,7 @@ final class ScanTextSession: ObservableObject {
         onClear?()
     }
 
-    func saveToDisk(suggestedName: String = "scansione.txt") {
+    func saveToDisk(suggestedName: String = "scan.txt") {
         let panel = NSSavePanel()
         panel.allowedContentTypes = [.plainText]
         panel.canCreateDirectories = true
@@ -110,7 +110,7 @@ final class ScanTextSession: ObservableObject {
             Self.saveLastDirectory(url.deletingLastPathComponent())
         } catch {
             let alert = NSAlert()
-            alert.messageText = "Impossibile salvare il file"
+            alert.messageText = "Unable to save file"
             alert.informativeText = error.localizedDescription
             alert.alertStyle = .warning
             alert.runModal()

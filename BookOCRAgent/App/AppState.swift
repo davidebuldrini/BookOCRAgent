@@ -14,7 +14,7 @@ final class AppState: ObservableObject {
 
     @Published private(set) var hasScreenRecording = false
     @Published private(set) var hasAccessibility = false
-    @Published var scanTextSuggestedSaveName = "scansione.txt"
+    @Published var scanTextSuggestedSaveName = "scan.txt"
 
     private var cancellables = Set<AnyCancellable>()
 
@@ -100,14 +100,14 @@ final class AppState: ObservableObject {
 
             guard hasScreenRecording else {
                 loopController.reportIdleError(
-                    "Permesso Registrazione schermo mancante. Abilita i permessi nel pannello controlli."
+                    "Screen Recording permission missing. Enable permissions in the control panel."
                 )
                 return
             }
 
             guard hasAccessibility else {
                 loopController.reportIdleError(
-                    "Permesso Accessibilità mancante. Abilita i permessi nel pannello controlli."
+                    "Accessibility permission missing. Enable permissions in the control panel."
                 )
                 return
             }
@@ -123,7 +123,7 @@ final class AppState: ObservableObject {
                 loopController.start(profile: profileStore.profile)
             } catch WindowResolverError.permissionDenied {
                 loopController.reportIdleError(
-                    "Permesso Registrazione schermo mancante. Abilita i permessi nel pannello controlli."
+                    "Screen Recording permission missing. Enable permissions in the control panel."
                 )
                 await refreshPermissionStatus()
             } catch {
@@ -140,14 +140,14 @@ final class AppState: ObservableObject {
 
             guard hasScreenRecording else {
                 loopController.reportIdleError(
-                    "Permesso Registrazione schermo mancante. Abilita i permessi nel pannello controlli."
+                    "Screen Recording permission missing. Enable permissions in the control panel."
                 )
                 return
             }
 
             guard hasAccessibility else {
                 loopController.reportIdleError(
-                    "Permesso Accessibilità mancante. Abilita i permessi nel pannello controlli."
+                    "Accessibility permission missing. Enable permissions in the control panel."
                 )
                 return
             }
@@ -161,7 +161,7 @@ final class AppState: ObservableObject {
                 loopController.step(profile: profileStore.profile)
             } catch WindowResolverError.permissionDenied {
                 loopController.reportIdleError(
-                    "Permesso Registrazione schermo mancante. Abilita i permessi nel pannello controlli."
+                    "Screen Recording permission missing. Enable permissions in the control panel."
                 )
                 await refreshPermissionStatus()
             } catch {

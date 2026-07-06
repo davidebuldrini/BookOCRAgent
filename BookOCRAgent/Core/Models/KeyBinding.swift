@@ -29,19 +29,19 @@ struct KeyBinding: Codable, Equatable, Hashable, Identifiable {
     static let rightArrow = KeyBinding(
         virtualKeyCode: CGKeyCode(kVK_RightArrow),
         modifiers: [],
-        displayName: "Freccia destra"
+        displayName: "Right Arrow"
     )
 
     static let downArrow = KeyBinding(
         virtualKeyCode: CGKeyCode(kVK_DownArrow),
         modifiers: [],
-        displayName: "Freccia giù"
+        displayName: "Down Arrow"
     )
 
     static let space = KeyBinding(
         virtualKeyCode: CGKeyCode(kVK_Space),
         modifiers: [],
-        displayName: "Spazio"
+        displayName: "Space"
     )
 
     static let pageDown = KeyBinding(

@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>it</string>
+	<string>en</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -23,10 +23,10 @@
 	<key>LSUIElement</key>
 	<true/>
 	<key>NSScreenCaptureUsageDescription</key>
-	<string>BookOCR cattura la finestra del lettore per riconoscere il testo delle pagine del libro.</string>
+	<string>BookOCR captures the reader window to recognize text on book pages.</string>
 	<key>NSAccessibilityUsageDescription</key>
-	<string>BookOCR invia tasti per voltare pagina nell'app lettore.</string>
+	<string>BookOCR sends keystrokes to turn pages in the reader app.</string>
 	<key>NSAppleEventsUsageDescription</key>
-	<string>BookOCR invia tasti per voltare pagina nell'app lettore.</string>
+	<string>BookOCR sends keystrokes to turn pages in the reader app.</string>
 </dict>
 </plist>
