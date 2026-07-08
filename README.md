@@ -2,6 +2,10 @@
 
 macOS menu bar app for automatic OCR of multi-column books with page turning.
 
+
+https://github.com/user-attachments/assets/c484064f-add6-46a7-93be-bb510665e00a
+
+
 ## Requirements
 
 - macOS 14.0 (Sonoma) or later
